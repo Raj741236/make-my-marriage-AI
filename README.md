@@ -2,7 +2,7 @@
 
 Make My Marriage is a portfolio project for Indian couples and families planning a wedding together. The planned platform covers shared planning, invitations, RSVPs, expenses and private media.
 
-**Current milestone — public landing page.** The dashboard and five interactive previews use sample data. Login, registration, privacy and terms have temporary pages under `app/(pending)`. Replace each pending route when its feature ships. No accounts, API endpoints, database, email, storage or deployment services are configured.
+See [Project status](docs/Project%20Status.md) for completed milestones, current limitations and the next planned feature.
 
 ## Local setup
 
