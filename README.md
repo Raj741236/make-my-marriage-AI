@@ -2,7 +2,7 @@
 
 Make My Marriage is a portfolio project for Indian couples and families planning a wedding together. The planned platform covers shared planning, invitations, RSVPs, expenses and private media.
 
-**Current milestone — initial scaffold.** Only a placeholder at `/` is implemented. No accounts, API endpoints, database, email, storage or deployment services are configured.
+**Current milestone — public landing page.** The dashboard and five interactive previews use sample data. Login, registration, privacy and terms have temporary pages under `app/(pending)`. Replace each pending route when its feature ships. No accounts, API endpoints, database, email, storage or deployment services are configured.
 
 ## Local setup
 
@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000) or the URL printed by Next.js. Expect “Make My Marriage” and “Development scaffold ready.” Stop the server with Ctrl+C. On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
+Open [localhost:3000](http://localhost:3000) or the URL printed by Next.js. Check the navigation, product preview tabs and FAQ. Stop the server with Ctrl+C. On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
 
 No environment variables are required. See [.env.example](.env.example). Keep future local secrets in the ignored `.env.local` file.
 
@@ -36,9 +36,10 @@ Before review, run `npm run format:check` and `npm run check`. Start the product
 
 The planned modular monolith uses Next.js App Router with TypeScript. Future REST handlers belong under `app/api/v1` and feature code under `src/modules`. Introduce those directories as features arrive.
 
-- [app/](app/) contains the root layout, temporary page and Tailwind CSS v4 styles.
+- [app/](app/) contains the routes, local fonts and Tailwind CSS v4 theme.
+- [src/modules/landing/](src/modules/landing/) contains the landing page sections and sample data. Photos are in [public/images/landing/](public/images/landing/).
 - [src/lib/utils.ts](src/lib/utils.ts) provides the shadcn/ui class name helper. The alias `@/*` resolves to `src/*`.
-- [components.json](components.json) configures shadcn/ui for React Server Components, neutral CSS variables and future components under `src/components/ui`. The starter theme is provisional.
+- [components.json](components.json) configures shadcn/ui. Shared layout, branding and link components live under [src/components/](src/components/).
 - [docs/](docs/) contains the approved designs.
 
 Use npm and keep `package-lock.json` in sync with the pinned dependencies. ESLint 9 is pinned for compatibility with the plugins bundled by eslint-config-next. Upgrade when the plugin chain supports ESLint 10.

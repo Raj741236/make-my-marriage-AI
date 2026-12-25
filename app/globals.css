@@ -1,33 +1,49 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* A touch-first laptop can report hover:none even while using a mouse. */
+@custom-variant hover {
+  @media (any-hover: hover), (min-width: 48rem) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.45 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.55 0.22 27);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.556 0 0);
+  --background: #fcf9f4;
+  --foreground: #1c1c19;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #561922;
+  --primary-container: #722f37;
+  --primary-foreground: #ffffff;
+  --secondary: #735a37;
+  --secondary-foreground: #ffffff;
+  --tertiary: #4d1f2b;
+  --tertiary-foreground: #ffffff;
+  --muted: #f6f3ee;
+  --muted-foreground: #534343;
+  --accent: #fddaae;
+  --accent-foreground: #291800;
+  --destructive: #ba1a1a;
+  --border: #d8c1c2;
+  --input: var(--border);
+  --ring: var(--primary);
+  --radius: 0.5rem;
+  --page-padding: 1rem;
+
+  @variant md {
+    --page-padding: 2rem;
+  }
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-inter), sans-serif;
+  --font-heading: var(--font-manrope), sans-serif;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -35,9 +51,12 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-container: var(--primary-container);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-tertiary: var(--tertiary);
+  --color-tertiary-foreground: var(--tertiary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
@@ -46,14 +65,165 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+
+  --spacing-page: var(--page-padding);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@theme {
+  --spacing-space-xs: 0.25rem;
+  --spacing-space-sm: 0.5rem;
+  --spacing-space-md: 1rem;
+  --spacing-space-lg: 1.5rem;
+  --spacing-space-xl: 2.5rem;
+  --spacing-gutter: 1.5rem;
+  --spacing-section: 5rem;
+  --spacing-header: 4rem;
+  --container-content: 80rem;
+  --shadow-ambient: 0 8px 24px -4px rgb(41 37 36 / 6%);
+}
+
+/* Each Stitch type style includes its font, size, leading and weight. */
+@utility type-display-lg {
+  font-family: var(--font-manrope), sans-serif;
+  font-size: 2.25rem;
+  line-height: 2.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+
+  @variant md {
+    font-size: 3.75rem;
+    line-height: 4.25rem;
+  }
+}
+
+@utility type-headline-lg {
+  font-family: var(--font-manrope), sans-serif;
+  font-size: 1.75rem;
+  line-height: 2.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+
+  @variant md {
+    font-size: 2.5rem;
+    line-height: 3rem;
+    letter-spacing: -0.015em;
+  }
+}
+
+@utility type-headline-md {
+  font-family: var(--font-manrope), sans-serif;
+  font-size: 2rem;
+  line-height: 2.5rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+@utility type-headline-sm {
+  font-family: var(--font-manrope), sans-serif;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+}
+
+@utility type-title-md {
+  font-family: var(--font-manrope), sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+}
+
+@utility type-body-lg {
+  font-family: var(--font-inter), sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 400;
+}
+
+@utility type-body-md {
+  font-family: var(--font-inter), sans-serif;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 400;
+}
+
+@utility type-body-sm {
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+}
+
+@utility type-label-lg {
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+
+@utility type-label-md {
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+@utility interactive-button {
+  @apply cursor-pointer transition-colors duration-200;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property:
+      background-color, color, border-color, box-shadow, translate;
+  }
+
+  @variant hover {
+    box-shadow: 0 6px 16px rgb(86 25 34 / 24%);
+    @apply motion-safe:-translate-y-0.5;
+  }
+
+  &:active {
+    @apply translate-y-0 shadow-none;
+  }
+}
+
+@utility nav-link {
+  @apply transition-colors hover:text-primary-container;
 }
 
 @layer base {
+  html {
+    scroll-padding-top: var(--spacing-header);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--background);
+  }
+
   * {
     @apply border-border outline-ring/50;
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply type-body-md bg-background text-foreground antialiased;
+  }
+
+  :where(h1, h2, h3, h4, h5, h6) {
+    @apply font-heading;
+  }
+
+  ::selection {
+    @apply bg-accent text-accent-foreground;
   }
 }
