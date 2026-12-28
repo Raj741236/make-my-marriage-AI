@@ -109,6 +109,7 @@ test("validates fields and rejects unexpected keys before database access", asyn
     ["name", " A "],
     ["name", "x".repeat(101)],
     ["email", "invalid"],
+    ["email", "x".repeat(243) + "@example.com"],
     ["password", "x".repeat(11)],
     ["password", "x".repeat(129)],
     ["sensitive-internal-detail", "admin"],

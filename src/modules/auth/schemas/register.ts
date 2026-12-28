@@ -11,6 +11,7 @@ export const registerSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
+    .max(254, "Email address must be 254 characters or fewer.")
     .pipe(z.email("Enter a valid email address.")),
   password: z.string().min(12, passwordHint).max(128, passwordHint),
 });

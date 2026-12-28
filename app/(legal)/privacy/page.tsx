@@ -4,15 +4,17 @@ export default function Privacy() {
     <>
       <h1>Privacy Policy</h1>
       <p>
-        This sample describes the registration preview and illustrates the
+        This sample describes the test registration process and illustrates the
         topics a future privacy policy may cover. It is not a final privacy
         notice.
       </p>
-      <h2>What happens in the preview</h2>
+      <h2>What happens when you register</h2>
       <p>
-        Use a fictional name, email address and password. The preview checks the
-        form in your browser. It does not create a user record or submit your
-        details to a registration service.
+        Use fictional details and a unique test password. The form sends your
+        name, email address and password to our registration service. We store
+        the name, email address and a password hash in the test account.
+        Password confirmation and the draft acknowledgement stay in your
+        browser.
       </p>
       <h2>Wedding information</h2>
       <p>

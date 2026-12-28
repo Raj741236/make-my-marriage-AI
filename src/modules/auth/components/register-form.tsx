@@ -1,12 +1,13 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { CircleCheck, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { FormField, FieldError } from "@/components/ui/form-field";
 import { Button } from "@/components/ui/button";
-import { ActionLink } from "@/components/ui/action-link";
+import { submitRegistration } from "../api/register";
+import { RegistrationSuccess } from "./registration-success";
 import {
   registerFormSchema,
   passwordHint,
@@ -15,10 +16,15 @@ import {
 
 const link = "nav-link text-primary-container font-medium";
 export function RegisterForm() {
-  const [stage, setStage] = useState<"initial" | "complete" | "retry">(
-    "initial",
-  );
+  const [complete, setComplete] = useState(false);
+  const [retryAfter, setRetryAfter] = useState(0);
+  const pending = useRef(false);
+  const focusField = useRef<"name" | "email" | "password" | null>(null);
+  const banner = useRef<HTMLParagraphElement>(null);
   const {
+    setError,
+    setFocus,
+    clearErrors,
     register,
     handleSubmit,
     reset,
@@ -35,42 +41,42 @@ export function RegisterForm() {
     },
   });
 
-  async function previewRegistration() {
-    // Simulate the pending state until the registration endpoint is implemented.
-    await new Promise((resolve) => setTimeout(resolve, 850));
-    reset();
-    setStage("complete");
+  useEffect(() => {
+    if (isSubmitting || complete) return;
+    if (focusField.current) {
+      setFocus(focusField.current);
+      focusField.current = null;
+    } else if (errors.root?.server) {
+      banner.current?.focus();
+    }
+  }, [isSubmitting, complete, errors.root?.server, setFocus]);
+
+  useEffect(() => {
+    if (!retryAfter) return;
+    const timer = window.setTimeout(() => {
+      setRetryAfter(0);
+      clearErrors("root.server");
+    }, retryAfter * 1000);
+    return () => window.clearTimeout(timer);
+  }, [retryAfter, clearErrors]);
+
+  async function createAccount(values: RegistrationFields) {
+    const result = await submitRegistration(values);
+    if (result.kind === "created") {
+      reset();
+      setComplete(true);
+    } else if (result.kind === "invalid") {
+      for (const { field, message } of result.details) {
+        setError(field, { type: "server", message });
+      }
+      focusField.current = result.details[0].field;
+    } else {
+      setRetryAfter(result.retryAfter ?? 0);
+      setError("root.server", { type: "server", message: result.message });
+    }
   }
 
-  if (stage === "complete")
-    return (
-      <div className="space-y-5">
-        <CircleCheck className="text-primary-container" size={42} />
-        <h1
-          tabIndex={-1}
-          ref={(node) => {
-            node?.focus();
-          }}
-          className="type-headline-md"
-        >
-          Registration preview complete
-        </h1>
-        <p>
-          Your details passed validation. This preview didn’t create an account
-          or save your information.
-        </p>
-        <ActionLink className="w-full" href="/">
-          Back to home
-        </ActionLink>
-        <button
-          type="button"
-          className={link + " cursor-pointer"}
-          onClick={() => setStage("retry")}
-        >
-          Try the form again
-        </button>
-      </div>
-    );
+  if (complete) return <RegistrationSuccess />;
   return (
     <>
       <h1 className="type-headline-md lg:text-4xl lg:leading-[44px]">
@@ -80,12 +86,22 @@ export function RegisterForm() {
         Start your journey to a beautifully organized wedding.
       </p>
       <p className="mt-2 type-body-sm text-primary">
-        Preview only. Use sample details. No account will be created.
+        Testing only. Use fictional details and a unique test password. This
+        creates a test account.
       </p>
       <form
         method="post"
         noValidate
-        onSubmit={handleSubmit(previewRegistration)}
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (pending.current || retryAfter) return;
+          pending.current = true;
+          try {
+            await handleSubmit(createAccount)(event);
+          } finally {
+            pending.current = false;
+          }
+        }}
         aria-busy={isSubmitting}
         className="mt-6"
       >
@@ -96,7 +112,6 @@ export function RegisterForm() {
           <FormField
             id="name"
             label="Full name"
-            autoFocus={stage === "retry"}
             autoComplete="name"
             placeholder="Enter your full name"
             required
@@ -174,11 +189,25 @@ export function RegisterForm() {
             </div>
             <FieldError id="terms-error" message={errors.accepted?.message} />
           </div>
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
+          {errors.root?.server && (
+            <p
+              ref={banner}
+              tabIndex={-1}
+              role="alert"
+              className="rounded-lg border border-destructive/40 p-3 text-destructive type-body-sm"
+            >
+              {errors.root.server.message}
+            </p>
+          )}
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={isSubmitting || retryAfter > 0}
+          >
             {isSubmitting ? (
               <>
                 <LoaderCircle size={18} className="motion-safe:animate-spin" />
-                Running registration preview…
+                Creating your account…
               </>
             ) : (
               "Create account"

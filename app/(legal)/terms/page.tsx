@@ -5,13 +5,14 @@ export default function Terms() {
       <h1>Terms of Service</h1>
       <p>
         This sample illustrates the topics our future terms may cover. It has no
-        legal effect, and checking the preview box does not create an agreement.
+        legal effect, and checking the draft acknowledgement box does not create
+        an agreement.
       </p>
       <h2>Exploring the preview</h2>
       <p>
-        Use fictional details to try the registration form. The wedding dates,
-        guest lists and vendors shown on the homepage are examples. The preview
-        cannot book services or send invitations.
+        Registration creates a test account. Use fictional details. The wedding
+        dates, guest lists and vendors shown on the homepage are examples. The
+        preview cannot book services or send invitations.
       </p>
       <h2>Planning together</h2>
       <p>

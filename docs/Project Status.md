@@ -4,9 +4,9 @@
 
 The scaffold, public landing page and development and test databases are ready. Visitors can explore the product at `/` using sample wedding data.
 
-**In progress** — Registration at `/register` is a frontend preview. Use synthetic details. The form checks inputs in the browser and simulates submission without creating an account.
+**Registration** — The form at `/register` creates accounts through the registration API in development. Use fictional details and a unique test password. Success returns users to the homepage via a link. Login is still a placeholder.
 
-**Next step** — Phase 2.1.7 will connect the preview form to the verified registration API. Login is still a placeholder. Finalize the sample terms, privacy copy and consent handling before accepting real registrations.
+**Next step** — Phase 2.1.8 will cover final end-to-end registration testing and review. Finalize the sample terms, privacy copy and consent handling before accepting real registrations.
 
 ## Milestone history
 
@@ -62,3 +62,12 @@ Verified on 2026-12-28.
 - Added [POST /api/v1/auth/register](../app/api/v1/auth/register/route.ts) with first-party request checks, bounded JSON parsing, strict validation, throttling and safe response bodies. The endpoint calls the credential service without creating a session or wedding.
 - Ran offline regression tests and verified account creation, password hashing, concurrent duplicate handling, throttling and cleanup over HTTP using `mmm_test`. Ran the [Postman collection](postman/Registration.postman_collection.json) against the handler with a mocked database.
 - Local requests share a single five-attempt hourly limit. Per-IP enforcement requires a trusted proxy. See the [setup guide](../README.md#registration-api) before deployment.
+
+### 7. Registration frontend integration — Complete
+
+Verified on 2026-12-28.
+
+- Connected the [form](../src/modules/auth/components/register-form.tsx) to the [registration client](../src/modules/auth/api/register.ts). Only name, email and password are submitted. Added pending and success states, duplicate submission protection, field errors and retry guidance.
+- Updated the draft terms and privacy pages to describe test account creation. The acknowledgement remains browser-only. Registration does not establish a session.
+- Limited normalized registration emails to 254 characters in the form and API. Added specific guidance for HTTP 403 and 413.
+- Passed 21 offline auth tests, lint, type checking, production build and formatting checks. Exercised the built UI in Chrome at 390px and 1440px through a local HTTP bridge to the registration route. Verified single creation on double-click, password hashing, duplicate rejection, focus and fixture cleanup in `mmm_test`. Simulated throttling, validation and network failures in the browser.
