@@ -6,7 +6,7 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **In progress** — Registration at `/register` is a frontend preview. Use synthetic details. The form checks inputs in the browser and simulates submission without creating an account.
 
-**Next step** — Connect the registration API to the [credential service](../src/modules/auth/services/credentials.ts), add request protections and map duplicate emails to HTTP 409. Verify the API against `mmm_test` before replacing simulated submission. Login is still a placeholder. The sample terms and privacy copy must be finalized before accepting real registrations.
+**Next step** — Phase 2.1.7 will connect the preview form to the verified registration API. Login is still a placeholder. Finalize the sample terms, privacy copy and consent handling before accepting real registrations.
 
 ## Milestone history
 
@@ -54,3 +54,11 @@ Verified on 2026-12-28.
 - The credential service hashes passwords with node-argon2 and uses `User.create()` for registration. Password changes require an authorized caller and use document saves. The model checks the encoded format, excludes hashes from default reads and removes them from normal serialization.
 - Profile queries force validation. Credential query updates, upserts, replacements, pipelines and batch writes are unsupported. Run `npm run test:auth` for offline regression checks. Synthetic account creation, duplicate rejection, password changes and cleanup were verified in `mmm_test`.
 - Verified the unique index in `mmm_test.users`, model reuse, field validation, timestamps, hash redaction and duplicate handling, including concurrent writes. Removed all synthetic records. Development data was untouched.
+
+### 6. Registration API — Complete
+
+Verified on 2026-12-28.
+
+- Added [POST /api/v1/auth/register](../app/api/v1/auth/register/route.ts) with first-party request checks, bounded JSON parsing, strict validation, throttling and safe response bodies. The endpoint calls the credential service without creating a session or wedding.
+- Ran offline regression tests and verified account creation, password hashing, concurrent duplicate handling, throttling and cleanup over HTTP using `mmm_test`. Ran the [Postman collection](postman/Registration.postman_collection.json) against the handler with a mocked database.
+- Local requests share a single five-attempt hourly limit. Per-IP enforcement requires a trusted proxy. See the [setup guide](../README.md#registration-api) before deployment.

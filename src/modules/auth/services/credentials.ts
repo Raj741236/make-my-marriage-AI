@@ -16,6 +16,8 @@ function hashPassword(password: string) {
 export async function registerUser(connection: Connection, input: unknown) {
   const { name, email, password } = registerSchema.parse(input);
   const UserModel = getUserModel(connection);
+  // Wait for the unique index before accepting concurrent first registrations.
+  await UserModel.init();
   const user = await UserModel.create({
     name,
     email,

@@ -111,6 +111,7 @@ test("invalid encoded credentials never reach insertOne", async (t) => {
 });
 
 test("registration and password change persist only library-generated credentials", async (t) => {
+  t.mock.method(User, "init", async () => User);
   const insert = t.mock.method(User.collection, "insertOne", async () => ({
     acknowledged: true,
   }));

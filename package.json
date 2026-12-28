@@ -7,7 +7,8 @@
     "node": "24.x"
   },
   "scripts": {
-    "test:auth": "node --test tests/user.model.test.mjs",
+    "test:auth": "node --test tests/user.model.test.mjs tests/register.api.test.mjs",
+    "test:registration:atlas": "node --test tests/register.atlas.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

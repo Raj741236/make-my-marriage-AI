@@ -1,0 +1,377 @@
+{
+  "info": {
+    "name": "Make My Marriage — Registration API",
+    "description": "Run in order once against a fresh local development server. Creates one synthetic account in mmm_dev. No production credentials. The last request intentionally triggers the hourly limit. Set baseUrl to the local origin without a trailing slash.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "registrationEmail",
+      "value": "sample@example.com"
+    },
+    {
+      "key": "registrationPassword",
+      "value": "sample-only-password"
+    }
+  ],
+  "item": [
+    {
+      "name": "405 — Wrong method",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 405\", () => pm.response.to.have.status(405));",
+              "const body = pm.response.json();",
+              "pm.test(\"Server request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.ok);",
+              "pm.test(\"Safe error\", () => { pm.expect(body.success).to.equal(false); pm.expect(body.error.code).to.equal(\"METHOD_NOT_ALLOWED\"); pm.expect(body.requestId).to.equal(pm.response.headers.get(\"X-Request-Id\")); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/register"
+      }
+    },
+    {
+      "name": "403 — Untrusted origin",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "const body = pm.response.json();",
+              "pm.test(\"Server request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.ok);",
+              "pm.test(\"Safe error\", () => { pm.expect(body.success).to.equal(false); pm.expect(body.error.code).to.equal(\"FORBIDDEN\"); pm.expect(body.requestId).to.equal(pm.response.headers.get(\"X-Request-Id\")); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "https://example.invalid"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Sample Planner\",\n  \"email\": \"{{registrationEmail}}\",\n  \"password\": \"{{registrationPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "403 — Missing first-party header",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "const body = pm.response.json();",
+              "pm.test(\"Server request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.ok);",
+              "pm.test(\"Safe error\", () => { pm.expect(body.success).to.equal(false); pm.expect(body.error.code).to.equal(\"FORBIDDEN\"); pm.expect(body.requestId).to.equal(pm.response.headers.get(\"X-Request-Id\")); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Sample Planner\",\n  \"email\": \"{{registrationEmail}}\",\n  \"password\": \"{{registrationPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "201 — Create synthetic account",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"registrationEmail\", \"mmm-\" + pm.variables.replaceIn(\"{{$guid}}\") + \"@example.com\");",
+              "pm.collectionVariables.set(\"registrationPassword\", pm.variables.replaceIn(\"{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test(\"Server request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.ok);",
+              "pm.test(\"Public account only\", () => { pm.expect(body.success).to.equal(true); pm.expect(body.data).to.have.keys(\"id\",\"name\",\"email\"); pm.expect(body.data.email).to.equal(pm.collectionVariables.get(\"registrationEmail\")); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Sample Planner\",\n  \"email\": \"{{registrationEmail}}\",\n  \"password\": \"{{registrationPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "409 — Duplicate email",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "const body = pm.response.json();",
+              "pm.test(\"Server request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.ok);",
+              "pm.test(\"Safe error\", () => { pm.expect(body.success).to.equal(false); pm.expect(body.error.code).to.equal(\"EMAIL_ALREADY_REGISTERED\"); pm.expect(body.requestId).to.equal(pm.response.headers.get(\"X-Request-Id\")); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Sample Planner\",\n  \"email\": \"{{registrationEmail}}\",\n  \"password\": \"{{registrationPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "422 — Invalid registration fields",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+              "const body = pm.response.json();",
+              "pm.test(\"Server request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.ok);",
+              "pm.test(\"Safe error\", () => { pm.expect(body.success).to.equal(false); pm.expect(body.error.code).to.equal(\"VALIDATION_ERROR\"); pm.expect(body.requestId).to.equal(pm.response.headers.get(\"X-Request-Id\")); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"A\",\n  \"email\": \"invalid\",\n  \"password\": \"short\"\n}"
+        }
+      }
+    },
+    {
+      "name": "400 — Malformed JSON",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test(\"Server request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.ok);",
+              "pm.test(\"Safe error\", () => { pm.expect(body.success).to.equal(false); pm.expect(body.error.code).to.equal(\"BAD_REQUEST\"); pm.expect(body.requestId).to.equal(pm.response.headers.get(\"X-Request-Id\")); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":"
+        }
+      }
+    },
+    {
+      "name": "415 — Unsupported content type",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 415\", () => pm.response.to.have.status(415));",
+              "const body = pm.response.json();",
+              "pm.test(\"Server request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.ok);",
+              "pm.test(\"Safe error\", () => { pm.expect(body.success).to.equal(false); pm.expect(body.error.code).to.equal(\"UNSUPPORTED_MEDIA_TYPE\"); pm.expect(body.requestId).to.equal(pm.response.headers.get(\"X-Request-Id\")); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "text/plain"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Sample Planner\",\n  \"email\": \"{{registrationEmail}}\",\n  \"password\": \"{{registrationPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "429 — Sixth attempt throttled",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 429\", () => pm.response.to.have.status(429));",
+              "const body = pm.response.json();",
+              "pm.test(\"Server request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.ok);",
+              "pm.test(\"Safe error\", () => { pm.expect(body.success).to.equal(false); pm.expect(body.error.code).to.equal(\"RATE_LIMIT_EXCEEDED\"); pm.expect(body.requestId).to.equal(pm.response.headers.get(\"X-Request-Id\")); });",
+              "pm.test(\"Retry delay\", () => pm.expect(Number(pm.response.headers.get(\"Retry-After\"))).to.be.above(0));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Sample Planner\",\n  \"email\": \"{{registrationEmail}}\",\n  \"password\": \"{{registrationPassword}}\"\n}"
+        }
+      }
+    }
+  ]
+}

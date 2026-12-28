@@ -17,6 +17,40 @@ Open [localhost:3000](http://localhost:3000) or the URL printed by Next.js. Chec
 
 The public landing page and registration preview run without database credentials. At `/register`, use fictional details to try validation and simulated submission. No account is created. The terms and privacy pages contain sample copy.
 
+## Registration API
+
+The [registration endpoint](app/api/v1/auth/register/route.ts) **does create accounts**. The preview form is still disconnected. Run `npm run dev` with development credentials and send `POST /api/v1/auth/register` with these headers and a JSON body of at most 8 KiB.
+
+```http
+Content-Type: application/json
+Origin: http://localhost:3000
+X-MMM-Request: 1
+```
+
+```json
+{
+  "name": "Sample Planner",
+  "email": "planner@example.com",
+  "password": "fictional-sample-only"
+}
+```
+
+Only these three fields are accepted. Names are trimmed to 2–100 characters, emails are trimmed and lowercased, and passwords must contain 12–128 characters. A successful request returns HTTP 201 with `success` and `data` containing only the account ID, name and email. It does not start a session or create a wedding.
+
+Use `X-Request-Id` for troubleshooting. Errors include the same `requestId` and a safe `error` object. Expect 400 for malformed JSON, 403 for invalid origin or headers, 405 for unsupported methods, 409 for a duplicate email, 413 for oversized bodies, 415 for non-JSON requests, 422 for invalid fields, 429 with `Retry-After` for throttling, 503 for database outages and 500 for unexpected failures.
+
+### Local checks and Postman
+
+- `npm run test:auth` runs the model and API tests offline.
+- `npm run test:registration:atlas` uses the dedicated test credentials in `.env.test.local`. It exercises the route over loopback HTTP and removes its synthetic accounts. It never needs a running Next.js server.
+- Import [Registration.postman_collection.json](docs/postman/Registration.postman_collection.json) into Postman and run the collection once in order with a fresh development server. The default `baseUrl` is `http://localhost:3000`. This creates **one synthetic account in mmm_dev** and intentionally reaches the hourly limit. Use only a local development URL without a trailing slash.
+
+### Registration environment
+
+Set `APP_ORIGINS` to comma-separated exact origins. The non-production defaults are `http://localhost:3000` and `http://127.0.0.1:3000`. The request host must match its origin. Production has no default allowlist or database configuration.
+
+Five POST attempts are allowed per hour after the origin and first-party header checks. The in-memory limiter is bounded, resets on restart and is local to one process. With `TRUST_PROXY=false`, all direct requests share one bucket. For separate per-IP limits, enable `TRUST_PROXY=true` only behind a trusted reverse proxy that overwrites `X-Real-IP` with the client address and prevents direct access to Next.js. Add proxy-level enforcement before public deployment.
+
 ## Local MongoDB Atlas setup
 
 The Make My Marriage project uses the free `mmm-cluster` in AWS Mumbai. Allow only your current public IP in Atlas Network Access. If your IP changes, replace the old entry. Keep credentials in the ignored files below. See [.env.example](.env.example) for the URI format.
