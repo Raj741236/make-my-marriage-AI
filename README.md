@@ -15,7 +15,7 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000) or the URL printed by Next.js. Check the navigation, product preview tabs and FAQ. Stop the server with Ctrl+C. On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
 
-The public landing page runs without database credentials.
+The public landing page and registration preview run without database credentials. At `/register`, use fictional details to try validation and simulated submission. No account is created. The terms and privacy pages contain sample copy.
 
 ## Local MongoDB Atlas setup
 

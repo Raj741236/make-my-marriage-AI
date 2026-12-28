@@ -4,9 +4,9 @@
 
 The scaffold, public landing page and development and test databases are ready. Visitors can explore the product at `/` using sample wedding data.
 
-**Next planned feature** — Build account registration at `/register`, followed by login and password recovery.
+**In progress** — Registration at `/register` is a frontend preview. Use synthetic details. The form checks inputs in the browser and simulates submission without creating an account.
 
-**Still pending** — `/register`, `/login`, `/privacy` and `/terms` display temporary pages. User models, account creation, authentication, live wedding workspaces and production infrastructure are pending.
+**Next step** — Implement the user model and registration API, verify against `mmm_test`, then replace simulated submission. Login is still a placeholder. The sample terms and privacy copy must be finalized before accepting real registrations.
 
 ## Milestone history
 
@@ -37,3 +37,11 @@ Verified on 2026-12-28.
 - Created the Make My Marriage Atlas project and a single free cluster in AWS Mumbai. Restricted network access to the current development IP.
 - Configured `mmm_dev` and `mmm_test` with separate database-scoped users and local credentials. Added a [Mongoose connection helper](../src/lib/db.ts) that reuses connections.
 - Verified read, write, cleanup and connection reuse in both environments. Atlas denied access to the opposite database for each user. Only an empty `_connection_checks` collection remains in each database.
+
+### 4. Registration frontend preview — Complete
+
+Verified on 2026-12-28.
+
+- Built the responsive [registration form](../src/modules/auth/components/register-form.tsx) using the existing rings logo and local ceremony photograph. Added draft Terms of Service and Privacy Policy pages.
+- Added React Hook Form and Zod validation, independent password visibility controls, a 12–128 character password rule and loading and preview completion states.
+- Checked layouts from 320px to 1440px and exercised validation, password matching, draft links, submission and reset on mobile and desktop. No registration request was sent.
