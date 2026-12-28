@@ -43,7 +43,9 @@ Use `await connectDatabase()` from [src/lib/db.ts](src/lib/db.ts) in server code
 | `npm run check`        | Run lint, type checking and the production build in order                              |
 | `npm start`            | Serve the production build locally after a successful build                            |
 
-Before review, run `npm run format:check` and `npm run check`. Start the production server, reload the home page at desktop and mobile widths, and check for console errors. Automated tests are deferred for V1.
+Before review, run `npm run format:check` and `npm run check`. Start the production server, reload the home page at desktop and mobile widths, and check for console errors. Run `npm run test:auth` for offline user model and credential tests. These use Node’s test runner and a mocked MongoDB driver.
+
+Use [the credential service](src/modules/auth/services/credentials.ts) for registration and authorized password changes. Profile queries support direct assignments, `$set` and `$unset`. Avoid raw collection writes, which bypass model middleware. The model accepts the current node-argon2 encoding profile only. Update the format check and tests before changing the hashing parameters.
 
 ## Architecture and layout
 
