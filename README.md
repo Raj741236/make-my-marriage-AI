@@ -15,7 +15,20 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000) or the URL printed by Next.js. Check the navigation, product preview tabs and FAQ. Stop the server with Ctrl+C. On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
 
-No environment variables are required. See [.env.example](.env.example). Keep future local secrets in the ignored `.env.local` file.
+The public landing page runs without database credentials.
+
+## Local MongoDB Atlas setup
+
+The Make My Marriage project uses the free `mmm-cluster` in AWS Mumbai. Allow only your current public IP in Atlas Network Access. If your IP changes, replace the old entry. Keep credentials in the ignored files below. See [.env.example](.env.example) for the URI format.
+
+| Environment | Local file        | Database   | Database user   |
+| ----------- | ----------------- | ---------- | --------------- |
+| Development | `.env.local`      | `mmm_dev`  | `mmm_dev_user`  |
+| Test        | `.env.test.local` | `mmm_test` | `mmm_test_user` |
+
+Each file defines `MONGODB_URI`. Leave it unset in the shell to avoid overriding the selected file. Next.js loads the development file during `npm run dev`. Standalone test scripts must set `NODE_ENV=test` and load `.env.test.local` before connecting.
+
+Use `await connectDatabase()` from [src/lib/db.ts](src/lib/db.ts) in server code. Register models on the returned Mongoose connection. The helper rejects mismatched database names and production access. Use synthetic data in both environments.
 
 ## Development commands
 

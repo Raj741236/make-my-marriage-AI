@@ -2,11 +2,11 @@
 
 ## Current progress
 
-The project scaffold and public landing page are complete. Visitors can explore the product at `/` using sample wedding data.
+The scaffold, public landing page and development and test databases are ready. Visitors can explore the product at `/` using sample wedding data.
 
-**Next planned feature** — Account registration at `/register`, followed by login and password recovery.
+**Next planned feature** — Build account registration at `/register`, followed by login and password recovery.
 
-**Still pending** — `/register`, `/login`, `/privacy` and `/terms` display temporary pages. Account creation, authentication, the database and live wedding workspaces are not implemented.
+**Still pending** — `/register`, `/login`, `/privacy` and `/terms` display temporary pages. User models, account creation, authentication, live wedding workspaces and production infrastructure are pending.
 
 ## Milestone history
 
@@ -29,3 +29,11 @@ Committed on 2026-12-25 in `27d93fb`.
 - Built five interactive previews covering the dashboard, event calendar, guests and RSVPs, vendor shortlist and photo gallery. These use [sample data](../src/modules/landing/sample.ts). The homepage describes expense tracking without showing sample financial figures.
 
 Formatting, lint, type checks and the production build passed during implementation. Browser checks covered mobile and desktop layouts, navigation, keyboard controls, previews, image loading, FAQs and hover behavior.
+
+### 3. Development and test databases — Complete
+
+Verified on 2026-12-28.
+
+- Created the Make My Marriage Atlas project and a single free cluster in AWS Mumbai. Restricted network access to the current development IP.
+- Configured `mmm_dev` and `mmm_test` with separate database-scoped users and local credentials. Added a [Mongoose connection helper](../src/lib/db.ts) that reuses connections.
+- Verified read, write, cleanup and connection reuse in both environments. Atlas denied access to the opposite database for each user. Only an empty `_connection_checks` collection remains in each database.
