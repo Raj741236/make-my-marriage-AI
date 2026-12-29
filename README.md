@@ -45,6 +45,19 @@ Use `X-Request-Id` for troubleshooting. Errors include the same `requestId` and 
 - `npm run test:registration:atlas` uses the dedicated test credentials in `.env.test.local`. It exercises the route over loopback HTTP and removes its synthetic accounts. It never needs a running Next.js server.
 - Import [Registration.postman_collection.json](docs/postman/Registration.postman_collection.json) into Postman and run the collection once in order with a fresh development server. The default `baseUrl` is `http://localhost:3000`. This creates **one synthetic account in mmm_dev** and intentionally reaches the hourly limit. Use only a local development URL without a trailing slash.
 
+### Browser tests
+
+Install dependencies with `npm ci` and have Google Chrome installed. Only the account creation tests require Atlas access and the dedicated `mmm_test_user` connection to `mmm_test` in `.env.test.local`. Run these from the repository root.
+
+- `npm run test:e2e:validation` runs browser checks without reading database credentials or connecting to Atlas.
+- `npm run test:e2e:headed` opens Chrome with slowed actions and a pause on the confirmation screen.
+- `npm run test:e2e` runs the same checks in the background.
+- `npm run test:e2e:ui` opens Playwright's interactive test runner.
+
+Playwright starts a separate Next.js development server on `http://127.0.0.1:3127`. Leave this port free. Each run copies the application into the ignored `.next-e2e/` workspace with its own `next-env.d.ts` and build output. Restart the runner after application edits to refresh the copy. The launcher sets `MMM_E2E=1` and clears inherited database settings. Do not add this flag to your usual development environment.
+
+Each successful registration test creates a unique fictional account, verifies the saved name and email and removes its own records. Let the run finish so cleanup can complete. Validation tests block registration requests. Repeated runs in UI mode can reach the five-attempt hourly limit. Restart the test runner to get a fresh test server.
+
 ### Registration environment
 
 Set `APP_ORIGINS` to comma-separated exact origins. The non-production defaults are `http://localhost:3000` and `http://127.0.0.1:3000`. The request host must match its origin. Production has no default allowlist or database configuration.

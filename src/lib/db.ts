@@ -7,7 +7,8 @@ const cache = globalThis as typeof globalThis & {
 
 export function connectDatabase(): Promise<Connection> {
   const name =
-    process.env.NODE_ENV === "test"
+    process.env.NODE_ENV === "test" ||
+    (process.env.NODE_ENV === "development" && process.env.MMM_E2E === "1")
       ? "mmm_test"
       : process.env.NODE_ENV === "development"
         ? "mmm_dev"

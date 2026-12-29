@@ -6,7 +6,9 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Registration** — The form at `/register` creates accounts through the registration API in development. Use fictional details and a unique test password. Success returns users to the homepage via a link. Login is still a placeholder.
 
-**Next step** — Phase 2.1.8 will cover final end-to-end registration testing and review. Finalize the sample terms, privacy copy and consent handling before accepting real registrations.
+**In progress** — Phase 2.1.8 Batch 1 passed five Chrome tests alongside a production build on 2026-12-29. [Browser test instructions](../README.md#browser-tests) cover setup and replay. The suite exercises double-click and keyboard registration through Next.js, pending and success states, homepage navigation, refresh, blocked invalid submissions and password visibility. It verified normalized records and cleanup in `mmm_test`. A regression test checks that a cancelled submission and duplicates cannot reach the API. Run `npm run test:e2e:validation` without Atlas credentials.
+
+**Next step** — Batch 2 covers error recovery, deeper database checks, responsive layouts and accessibility. Review Next.js warnings about the ceremony image’s sticky parent, above-the-fold loading and smooth scrolling. Finalize the sample terms, privacy copy and consent handling before accepting real registrations.
 
 ## Milestone history
 
