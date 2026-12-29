@@ -17,6 +17,27 @@ const input = {
   password: "sample registration password",
 };
 
+test("model applies the shared Unicode and email boundaries on direct writes", async () => {
+  const passwordHash = await hash(input.password);
+  const letter = String.fromCodePoint(0x10400);
+  const domain =
+    "@" + "b".repeat(63) + "." + "c".repeat(63) + "." + "d".repeat(57) + ".com";
+  const email = "a".repeat(64) + domain;
+  assert.equal(email.length, 254);
+  const doc = new User({ name: letter.repeat(100), email, passwordHash });
+  await doc.validate();
+  for (const name of [letter, letter.repeat(101)]) {
+    await assert.rejects(
+      new User({ name, email, passwordHash }).validate(),
+      (e) => Boolean(e.errors?.name),
+    );
+  }
+  await assert.rejects(
+    new User({ name: input.name, email: email + "a", passwordHash }).validate(),
+    (e) => Boolean(e.errors?.email),
+  );
+});
+
 test("profile updates always run validators, even with an explicit override", async (t) => {
   for (const op of ["updateOne", "updateMany", "findOneAndUpdate"]) {
     const driver = t.mock.method(User.collection, op, async () => null);

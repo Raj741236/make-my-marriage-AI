@@ -1,18 +1,10 @@
 import { z } from "zod";
+import { accountName, accountEmail } from "./account-fields.ts";
 
 export const passwordHint = "Use 12–128 characters.";
 export const registerSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, "Enter at least 2 characters for your full name.")
-    .max(100, "Full name must be 100 characters or fewer."),
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .max(254, "Email address must be 254 characters or fewer.")
-    .pipe(z.email("Enter a valid email address.")),
+  name: accountName,
+  email: accountEmail,
   password: z.string().min(12, passwordHint).max(128, passwordHint),
 });
 

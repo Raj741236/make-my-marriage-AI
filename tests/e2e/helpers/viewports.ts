@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 export const viewports = [
   [320, 568],
+  [360, 800],
   [373, 667],
   [374, 667],
   [375, 667],

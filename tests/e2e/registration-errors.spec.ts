@@ -22,6 +22,7 @@ for (const [code, message] of [
   [429, "Too many registration attempts. Try again at"],
   ["offline", uncertain],
   ["malformed 201", uncertain],
+  ["mismatched 201", uncertain],
   ["timeout", uncertain],
 ] as const) {
   test(
@@ -45,6 +46,18 @@ for (const [code, message] of [
           return route.fulfill({
             status: 201,
             body: "<html>invalid response</html>",
+          });
+        if (code === "mismatched 201")
+          return route.fulfill({
+            status: 201,
+            json: {
+              success: true,
+              data: {
+                id: "sample",
+                name: "Sample Planner",
+                email: "other@example.com",
+              },
+            },
           });
         if (code === "timeout") {
           // Let the client's own AbortSignal expire without contacting the API.

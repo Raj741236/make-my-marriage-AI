@@ -75,6 +75,24 @@ test("duplicate email targets the email field", async () => {
   assert.equal(result.details[0].field, "email");
 });
 
+test("confirmation must match the normalized submitted email", async () => {
+  const reply = (email) =>
+    Response.json(
+      { success: true, data: { ...data, id: "123", email } },
+      { status: 201 },
+    );
+  const different = await submitRegistration(payload, async () =>
+    reply("other@example.com"),
+  );
+  assert.equal(different.kind, "error");
+  assert.match(different.message, /confirm registration/);
+  const matching = await submitRegistration(
+    { ...payload, email: " PLANNER@example.com " },
+    async () => reply(data.email),
+  );
+  assert.equal(matching.kind, "created");
+});
+
 test("only known registration fields receive server validation messages", async () => {
   const details = [
     { field: "name", message: "Check your name." },

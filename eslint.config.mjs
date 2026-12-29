@@ -8,6 +8,9 @@ export default defineConfig([
   globalIgnores([
     ".next/**",
     ".next-e2e/**",
+    "test-results/**",
+    "playwright-report/**",
+    "blob-report/**",
     "out/**",
     "build/**",
     "dist/**",

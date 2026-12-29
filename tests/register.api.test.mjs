@@ -5,6 +5,8 @@ import { verify } from "argon2";
 import { getUserModel } from "../src/modules/auth/models/user.model.ts";
 import { createRegistrationHandler } from "../src/modules/auth/register-api.ts";
 import { createRateLimit } from "../src/lib/api/rate-limit.ts";
+import { apiResponse } from "../src/lib/api/response.ts";
+import { registerFormSchema } from "../src/modules/auth/schemas/register.ts";
 
 process.env.NODE_ENV = "test";
 const origin = "http://localhost:3000";
@@ -163,6 +165,33 @@ test("bounded counters expire and do not evict an active bucket", () => {
   assert.throws(() => take("a", 3599999), { retryAfter: 1 });
   take("b", 3600000);
 });
+test("registration retries failed index initialization before writing", async () => {
+  const db = mongoose.createConnection();
+  db.config.autoCreate = false;
+  db.config.autoIndex = true;
+  const handle = createRegistrationHandler(async () => db);
+  const events = [];
+  // Exercise Mongoose's real init cache, mocking only the database operations.
+  const createIndex = async (keys, options) => {
+    assert.deepEqual(keys, { normalizedEmail: 1 });
+    assert.equal(options.unique, true);
+    events.push("index");
+    if (events.length === 1)
+      throw new mongoose.mongo.MongoNetworkError("temporary outage");
+    return "normalizedEmail_1";
+  };
+  const insertOne = async () => {
+    events.push("insert");
+    return { acknowledged: true };
+  };
+  db.db = { collection: () => ({ createIndex, insertOne }) };
+  db.readyState = 1;
+  await check(await handle(request()), 503, "DATABASE_UNAVAILABLE");
+  assert.deepEqual(events, ["index"]);
+  await check(await handle(request()), 201);
+  assert.deepEqual(events, ["index", "index", "insert"]);
+});
+
 test("successful registration returns only the normalized account DTO", async (t) => {
   const db = mongoose.createConnection();
   const User = getUserModel(db);
@@ -210,4 +239,113 @@ test("only a duplicate normalized email maps to 409; failures stay private", asy
     throw Error("sensitive-internal-detail");
   });
   await check(await offline(request()), 503, "DATABASE_UNAVAILABLE");
+});
+
+test("registration accepts 100 Unicode code points through form, API and model", async (t) => {
+  const db = mongoose.createConnection();
+  const User = getUserModel(db);
+  t.mock.method(User, "init", async () => User);
+  const insert = t.mock.method(User.collection, "insertOne", async () => ({
+    acknowledged: true,
+  }));
+  const handle = createRegistrationHandler(async () => db);
+  const letter = String.fromCodePoint(0x10400);
+  for (const [name, ok] of [
+    [letter, false],
+    [letter + "A", true],
+    ["A".repeat(99) + letter, true],
+    [letter.repeat(60), true],
+    [letter.repeat(101), false],
+  ]) {
+    const input = { ...valid, name: " " + name + " " };
+    assert.equal(
+      registerFormSchema.safeParse({
+        ...input,
+        accepted: true,
+        confirmPassword: input.password,
+      }).success,
+      ok,
+    );
+    const body = await check(await handle(request(input)), ok ? 201 : 422);
+    if (ok) assert.equal(body.data.name, name);
+    else assert.equal(body.error.details[0].field, "name");
+  }
+  assert.equal(insert.mock.callCount(), 3);
+});
+
+test("public field failures return 422 and internal model errors stay private in logs and responses", async (t) => {
+  const db = mongoose.createConnection();
+  const User = getUserModel(db);
+  t.mock.method(User, "init", async () => User);
+  let fields = [];
+  t.mock.method(User, "create", async () => {
+    const failure = new mongoose.Error.ValidationError();
+    for (const path of fields)
+      failure.addError(
+        path,
+        new mongoose.Error.ValidatorError({
+          path,
+          message: "sensitive-internal-detail",
+        }),
+      );
+    throw failure;
+  });
+  const handle = createRegistrationHandler(async () => db);
+  const logs = t.mock.method(console, "info", () => {});
+  const previous = process.env.NODE_ENV;
+  t.after(() => {
+    process.env.NODE_ENV = previous;
+  });
+  process.env.NODE_ENV = "development";
+  for (fields of [
+    ["name", "email"],
+    ["name", "passwordHash"],
+  ]) {
+    const publicOnly = fields.includes("email");
+    const body = await check(
+      await handle(request()),
+      publicOnly ? 422 : 500,
+      publicOnly ? "VALIDATION_ERROR" : "INTERNAL_SERVER_ERROR",
+    );
+    if (publicOnly)
+      assert.deepEqual(
+        body.error.details.map((item) => item.field),
+        fields,
+      );
+    else assert.equal(body.error.details, undefined);
+    assert(!JSON.stringify(body).includes("MODEL_VALIDATION"));
+    const log = JSON.parse(logs.mock.calls.at(-1).arguments[0]);
+    assert.deepEqual(log, {
+      requestId: body.requestId,
+      route: "/api/v1/auth/register",
+      method: "POST",
+      status: publicOnly ? 422 : 500,
+      errorCode: body.error.code,
+      category: "MODEL_VALIDATION",
+      durationMs: log.durationMs,
+    });
+    assert.equal(typeof log.durationMs, "number");
+  }
+});
+
+test("endpoint-specific success codes preserve response headers and 204 has no body", async () => {
+  for (const status of [200, 201, 202, 204]) {
+    const response = await apiResponse(
+      request(),
+      "/example",
+      status,
+      async () => ({ id: "sample" }),
+    );
+    assert.equal(response.status, status);
+    assert.ok(response.headers.get("x-request-id"));
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    if (status === 204) {
+      assert.equal(response.body, null);
+      assert.equal(response.headers.has("content-type"), false);
+    } else
+      assert.deepEqual(await response.json(), {
+        success: true,
+        data: { id: "sample" },
+      });
+  }
 });

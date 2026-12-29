@@ -3,6 +3,7 @@ import { ApiError } from "./errors.ts";
 export async function apiResponse(
   request: Request,
   route: string,
+  successStatus: 200 | 201 | 202 | 204,
   action: () => Promise<unknown>,
 ) {
   const start = performance.now();
@@ -12,13 +13,22 @@ export async function apiResponse(
     "Cache-Control": "no-store",
   });
   let response: Response;
+  let diagnostic;
   try {
     const data = await action();
-    response = Response.json({ success: true, data }, { status: 201, headers });
+    const init = { status: successStatus, headers };
+    response =
+      successStatus === 204
+        ? new Response(null, init)
+        : Response.json({ success: true, data }, init);
   } catch (error) {
     const failure =
       error instanceof ApiError ? error : new ApiError("INTERNAL_SERVER_ERROR");
     const { code, message, status, details, retryAfter } = failure;
+    diagnostic = {
+      errorCode: code,
+      category: failure.category ?? (status === 500 ? "UNEXPECTED" : undefined),
+    };
     if (retryAfter) headers.set("Retry-After", String(retryAfter));
     if (status === 405) headers.set("Allow", "POST");
     response = Response.json(
@@ -33,6 +43,7 @@ export async function apiResponse(
         route,
         method: request.method,
         status: response.status,
+        ...diagnostic,
         durationMs: Math.round(performance.now() - start),
       }),
     );

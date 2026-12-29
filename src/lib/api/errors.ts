@@ -16,15 +16,22 @@ const errors = {
 
 export type ErrorCode = keyof typeof errors;
 type Detail = { field: string; message: string };
+type FailureCategory =
+  "MODEL_VALIDATION" | "DATABASE_CONNECTION" | "DATABASE_NETWORK";
 
 export class ApiError extends Error {
   readonly code: ErrorCode;
   readonly status: number;
   readonly details?: Detail[];
   readonly retryAfter?: number;
+  readonly category?: FailureCategory;
   constructor(
     code: ErrorCode,
-    options: { details?: Detail[]; retryAfter?: number } = {},
+    options: {
+      details?: Detail[];
+      retryAfter?: number;
+      category?: FailureCategory;
+    } = {},
   ) {
     const [status, message] = errors[code];
     super(message);
@@ -32,5 +39,6 @@ export class ApiError extends Error {
     this.code = code;
     this.details = options.details;
     this.retryAfter = options.retryAfter;
+    this.category = options.category;
   }
 }

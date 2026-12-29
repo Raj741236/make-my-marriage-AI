@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { accountEmail } from "../schemas/account-fields.ts";
 import type { RegistrationFields } from "../schemas/register";
 
 const account = z.object({
@@ -6,7 +7,7 @@ const account = z.object({
   data: z.object({
     id: z.string().min(1),
     name: z.string().min(1),
-    email: z.email(),
+    email: accountEmail,
   }),
 });
 const issues = z
@@ -50,7 +51,11 @@ export async function submitRegistration(
   switch (response.status) {
     case 201: {
       const body = await response.json().catch(() => null);
-      return account.safeParse(body).success
+      const result = account.safeParse(body);
+      const submitted = accountEmail.safeParse(email);
+      return result.success &&
+        submitted.success &&
+        result.data.data.email === submitted.data
         ? { kind: "created" }
         : { kind: "error", message: uncertain };
     }

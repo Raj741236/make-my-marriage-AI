@@ -4,9 +4,7 @@ import {
   type InferSchemaType,
   type Model,
 } from "mongoose";
-import { z } from "zod";
-
-const emailFormat = z.email();
+import { accountName, accountEmail } from "../schemas/account-fields.ts";
 
 // Format guard for the application's node-argon2 profile, not password verification.
 function isEncodedHash(value: string) {
@@ -36,8 +34,10 @@ const userSchema = new Schema(
       type: String,
       required: true,
       trim: true,
-      minLength: 2,
-      maxLength: 100,
+      validate: {
+        validator: (value: string) => accountName.safeParse(value).success,
+        message: "Full name must be 2–100 characters.",
+      },
     },
     email: {
       type: String,
@@ -45,7 +45,7 @@ const userSchema = new Schema(
       trim: true,
       immutable: true,
       validate: {
-        validator: (value: string) => emailFormat.safeParse(value).success,
+        validator: (value: string) => accountEmail.safeParse(value).success,
         message: "Enter a valid email address.",
       },
     },

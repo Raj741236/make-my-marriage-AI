@@ -14,10 +14,18 @@ function hashPassword(password: string) {
 }
 
 export async function registerUser(connection: Connection, input: unknown) {
+  // Validate independently of the HTTP handler for other service callers.
   const { name, email, password } = registerSchema.parse(input);
   const UserModel = getUserModel(connection);
   // Wait for the unique index before accepting concurrent first registrations.
-  await UserModel.init();
+  try {
+    await UserModel.init();
+  } catch (error) {
+    // Mongoose caches rejected init promises. Evict only the failed model,
+    // leaving any replacement installed by a concurrent request intact.
+    if (connection.models.User === UserModel) connection.deleteModel("User");
+    throw error;
+  }
   const user = await UserModel.create({
     name,
     email,

@@ -35,7 +35,7 @@ X-MMM-Request: 1
 }
 ```
 
-Only these three fields are accepted. Names are trimmed to 2–100 characters, emails are limited to 254 characters after trimming and lowercasing, and passwords must contain 12–128 characters. A successful request returns HTTP 201 with `success` and `data` containing only the account ID, name and email. It does not start a session or create a wedding.
+Only these three fields are accepted. Names must contain 2–100 Unicode code points after trimming, emails are limited to 254 characters after trimming and lowercasing, and passwords must contain 12–128 characters. A successful request returns HTTP 201 with `success` and `data` containing only the account ID, name and email. It does not start a session or create a wedding.
 
 Use `X-Request-Id` for troubleshooting. Errors include the same `requestId` and a safe `error` object. Expect 400 for malformed JSON, 403 for invalid origin or headers, 405 for unsupported methods, 409 for a duplicate email, 413 for oversized bodies, 415 for non-JSON requests, 422 for invalid fields, 429 with `Retry-After` for throttling, 503 for database outages and 500 for unexpected failures.
 
@@ -117,6 +117,9 @@ Use npm and keep `package-lock.json` in sync with the pinned dependencies. ESLin
 
 ## Project documentation
 
+- [Project status](docs/Project%20Status.md)
+- [Registration guide](docs/features/Registration.md)
+- [Registration test report](docs/testing/Registration%20Test%20Report.md)
 - [Product requirements](docs/Product%20Requirements%20Document.md)
 - [System architecture](docs/System%20Design%20Architecture.md)
 - [Database design](docs/Database%20Design.md)
