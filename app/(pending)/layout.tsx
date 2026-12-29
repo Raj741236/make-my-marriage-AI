@@ -9,7 +9,7 @@ export default function PendingLayout({ children }: { children: ReactNode }) {
         <Logo />
         <h1 className="type-headline-lg text-tertiary">{children}</h1>
         <p className="text-muted-foreground">This page isn’t available yet.</p>
-        <ActionLink href="/">Back to the homepage</ActionLink>
+        <ActionLink href="/login">Back to log in</ActionLink>
       </div>
     </main>
   );

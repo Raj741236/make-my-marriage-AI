@@ -15,7 +15,9 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000) or the URL printed by Next.js. Check the navigation, product preview tabs and FAQ. Stop the server with Ctrl+C. On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
 
-The public landing page runs without database credentials. At `/register`, successful submission creates an account in `mmm_dev` during development. Use fictional details and a unique test password. The draft acknowledgement and password confirmation stay in the browser. After registration, return to the homepage. Login is still pending.
+The public landing page runs without database credentials. At `/register`, successful submission creates an account in `mmm_dev` during development. Use fictional details and a unique test password. The draft acknowledgement and password confirmation stay in the browser. After registration, return to the homepage.
+
+At `/login`, the responsive form is a preview. Log in displays a local notice without submitting credentials or creating a session. The password recovery link opens a temporary page with a return link.
 
 ## Registration API
 
@@ -54,7 +56,7 @@ Install dependencies with `npm ci`, have Google Chrome installed and run `npx pl
 - `npm run test:e2e:db` runs the Chrome tests that write to `mmm_test`. To watch just these tests with slowed actions, use `npm run test:e2e:headed -- registration-database.spec.ts registration.spec.ts`.
 - `npm run test:e2e:responsive` checks layout from 320px through 1920px, including breakpoint boundaries, 200% text size and desktop-only photograph requests. Each browser saves empty-form screenshots at 390px and 1440px under `test-results/` until the next run.
 - `npm run test:e2e:a11y` runs keyboard-only registration and axe scans on mobile and desktop layouts in the initial, invalid, server-error and success states.
-- `npm run test:e2e:browsers` checks validation, reduced motion, recovery, home navigation and FAQ interactions. These three new suites use simulated responses and need no database credentials.
+- `npm run test:e2e:browsers` checks the login preview, registration validation, reduced motion, recovery, home navigation and FAQ interactions without database credentials. Use `npm run test:e2e:browsers -- --headed --grep login` for the login checks alone.
 - `npm run test:e2e:headed` opens Chrome, Firefox and WebKit in sequence. Use `npm run test:e2e -- --headed` for a replay at normal speed.
 - `npm run test:e2e` runs the same checks in the background.
 - `npm run test:e2e:ui` opens Playwright's interactive test runner.

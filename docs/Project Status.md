@@ -4,11 +4,13 @@
 
 The scaffold, public landing page and development and test databases are ready. Visitors can explore the product at `/` using sample wedding data.
 
-**Registration** — The form at `/register` creates accounts through the registration API in development. Use fictional details and a unique test password. Success returns users to the homepage via a link. Login is still a placeholder.
+**Registration** — The form at `/register` creates accounts through the registration API in development. Use fictional details and a unique test password. Success returns users to the homepage via a link.
 
 **Phase 2.1 complete for development and testing** — The [registration guide](features/Registration.md) and [test report](testing/Registration%20Test%20Report.md) cover the implementation, verification and launch prerequisites. Physical devices, Safari and spoken screen reader feedback remain unverified. Draft legal copy, consent handling, abuse protection and production configuration remain open.
 
-**Next step** — Review the final registration changes, then plan Phase 2.2 login and a single database-backed session per user with an opaque token. No login or session implementation is included yet.
+**Phase 2.2 in progress** — The login layout at `/login` is ready for review. The preview sends no credentials. Password recovery is a placeholder. Authentication and database-backed sessions are pending.
+
+**Next step** — Phase 2.2.3 covers login validation, invalid credentials and loading states.
 
 ## Milestone history
 
@@ -87,3 +89,11 @@ Verified on 2026-12-29.
 The registration layout now gives the photograph a desktop-only source, improves input contrast, enlarges the checkbox and mobile home link, announces progress and keeps links keyboard-reachable in WebKit. The three Next.js photo and scrolling warnings did not recur. Physical devices, Safari and screen readers still need manual review.
 
 **Batch 3 complete** — Reviewed registration against requirements, code quality and security. Aligned Unicode name and email validation across layers, checked the returned email before confirming success, separated correctable model errors from internal failures and added safe diagnostics. Added 360×800 coverage. All 94 headed tests, 26 offline tests, the Atlas integration test and 28 Postman assertions passed. Lint, TypeScript and production build passed. See the [test report](testing/Registration%20Test%20Report.md) for scope and manual follow-up.
+
+### 9. Login layout and reusable components — Preview complete
+
+Verified on 2026-12-29.
+
+- Phase 2.2.2 replaced the placeholder with a [login page](../app/%28auth%29/login/page.tsx) and [login form](../src/modules/auth/components/login-form.tsx). The shared authentication layout supplies branding, navigation and the desktop wedding photo.
+- Visitors can toggle password visibility, open registration, return home and visit the temporary password recovery page. Submitting displays a preview notice. No login API or session is active.
+- All 12 [headed login checks](../tests/e2e/login-layout.spec.ts) passed in Chrome, Firefox and WebKit. Coverage includes 320px, 390px and 1440px layouts, axe scans, hover styling, keyboard interaction and navigation. Lint, TypeScript and production build passed.
