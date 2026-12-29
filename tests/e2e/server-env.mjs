@@ -15,6 +15,7 @@ import { testUri } from "./database.ts";
 process.env.MONGODB_URI = "";
 if (
   process.env.npm_lifecycle_event !== "test:e2e:validation" &&
+  process.env.npm_lifecycle_event !== "test:e2e:errors" &&
   existsSync(".env.test.local")
 ) {
   process.env.MONGODB_URI = testUri();

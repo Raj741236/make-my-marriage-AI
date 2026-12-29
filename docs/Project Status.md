@@ -8,7 +8,9 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **In progress** — Phase 2.1.8 Batch 1 passed five Chrome tests alongside a production build on 2026-12-29. [Browser test instructions](../README.md#browser-tests) cover setup and replay. The suite exercises double-click and keyboard registration through Next.js, pending and success states, homepage navigation, refresh, blocked invalid submissions and password visibility. It verified normalized records and cleanup in `mmm_test`. A regression test checks that a cancelled submission and duplicates cannot reach the API. Run `npm run test:e2e:validation` without Atlas credentials.
 
-**Next step** — Batch 2 covers error recovery, deeper database checks, responsive layouts and accessibility. Review Next.js warnings about the ceremony image’s sticky parent, above-the-fold loading and smooth scrolling. Finalize the sample terms, privacy copy and consent handling before accepting real registrations.
+**Batch 2A complete** — On 2026-12-29 all 15 headed Chrome tests passed. Nine browser-only scenarios cover HTTP errors, lost connectivity, malformed responses, the client timeout and recovery. A live registration test drops the response after a successful write, verifies that the browser waits for a manual retry, checks duplicate rejection and registers a corrected address. Database tests compare public response fields with stored records, verify Argon2id hashes and timestamps and confirm fixture cleanup in `mmm_test`. The separate Atlas concurrency test, 21 offline auth tests, lint, type checking, formatting and production build passed.
+
+**Next step** — Batch 2B covers responsive layouts, cross-browser testing and accessibility. Review Next.js warnings about the ceremony image’s sticky parent, above-the-fold loading and smooth scrolling. Finalize the sample terms, privacy copy and consent handling before accepting real registrations.
 
 ## Milestone history
 

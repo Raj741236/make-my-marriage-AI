@@ -50,13 +50,17 @@ Use `X-Request-Id` for troubleshooting. Errors include the same `requestId` and 
 Install dependencies with `npm ci` and have Google Chrome installed. Only the account creation tests require Atlas access and the dedicated `mmm_test_user` connection to `mmm_test` in `.env.test.local`. Run these from the repository root.
 
 - `npm run test:e2e:validation` runs browser checks without reading database credentials or connecting to Atlas.
+- `npm run test:e2e:errors` simulates HTTP and network failures without Atlas. Playwright advances browser time to check the 20-second timeout, the four-second retry delay and a 30-second window without automatic retries.
+- `npm run test:e2e:db` runs the Chrome tests that write to `mmm_test`. To watch just these tests with slowed actions, use `npm run test:e2e:headed -- registration-database.spec.ts registration.spec.ts`.
 - `npm run test:e2e:headed` opens Chrome with slowed actions and a pause on the confirmation screen.
 - `npm run test:e2e` runs the same checks in the background.
 - `npm run test:e2e:ui` opens Playwright's interactive test runner.
 
 Playwright starts a separate Next.js development server on `http://127.0.0.1:3127`. Leave this port free. Each run copies the application into the ignored `.next-e2e/` workspace with its own `next-env.d.ts` and build output. Restart the runner after application edits to refresh the copy. The launcher sets `MMM_E2E=1` and clears inherited database settings. Do not add this flag to your usual development environment.
 
-Each successful registration test creates a unique fictional account, verifies the saved name and email and removes its own records. Let the run finish so cleanup can complete. Validation tests block registration requests. Repeated runs in UI mode can reach the five-attempt hourly limit. Restart the test runner to get a fresh test server.
+The database tests verify the response fields against the saved record, normalized email, timestamps and Argon2id hash. One test drops a successful response after the write, retries with different email casing and then registers a different address. The suite uses all five attempts on its isolated server. Restart the test runner before repeating live tests in UI mode.
+
+Let the run finish so each test can drain pending requests, delete only its synthetic records and verify cleanup. Browser-only tests intercept requests. Use `npm run test:registration:atlas` separately for concurrent writes and server-side throttling.
 
 ### Registration environment
 
