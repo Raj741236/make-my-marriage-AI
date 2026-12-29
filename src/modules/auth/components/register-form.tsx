@@ -18,7 +18,8 @@ const link = "nav-link text-primary-container font-medium";
 export function RegisterForm() {
   const [complete, setComplete] = useState(false);
   const [retryAfter, setRetryAfter] = useState(0);
-  const pending = useRef(false);
+  const [apiPending, setApiPending] = useState(false);
+  const submitLock = useRef(false);
   const focusField = useRef<"name" | "email" | "password" | null>(null);
   const banner = useRef<HTMLParagraphElement>(null);
   const {
@@ -61,6 +62,7 @@ export function RegisterForm() {
   }, [retryAfter, clearErrors]);
 
   async function createAccount(values: RegistrationFields) {
+    setApiPending(true);
     const result = await submitRegistration(values);
     if (result.kind === "created") {
       reset();
@@ -89,20 +91,24 @@ export function RegisterForm() {
         Testing only. Use fictional details and a unique test password. This
         creates a test account.
       </p>
+      <span role="status" className="sr-only">
+        {apiPending ? "Creating your account…" : ""}
+      </span>
       <form
         method="post"
         noValidate
         onSubmit={async (event) => {
           event.preventDefault();
-          if (pending.current || retryAfter) return;
-          pending.current = true;
+          if (submitLock.current || retryAfter) return;
+          submitLock.current = true;
           try {
             await handleSubmit(createAccount)(event);
           } finally {
-            pending.current = false;
+            setApiPending(false);
+            submitLock.current = false;
           }
         }}
-        aria-busy={isSubmitting}
+        aria-busy={apiPending}
         className="mt-6"
       >
         <fieldset
@@ -157,7 +163,7 @@ export function RegisterForm() {
           <div className="space-y-2">
             <div className="flex items-start gap-3 type-body-sm text-muted-foreground">
               <input
-                className="mt-0.5 size-4 shrink-0 accent-primary-container cursor-pointer"
+                className="size-6 shrink-0 accent-primary-container cursor-pointer"
                 id="accepted"
                 type="checkbox"
                 required
@@ -165,10 +171,11 @@ export function RegisterForm() {
                 aria-describedby={errors.accepted ? "terms-error" : undefined}
                 {...register("accepted")}
               />
-              <label htmlFor="accepted">
+              <label htmlFor="accepted" className="text-pretty">
                 I acknowledge the draft{" "}
                 <Link
                   href="/terms"
+                  tabIndex={0}
                   className={link}
                   target="_blank"
                   rel="noopener"
@@ -178,6 +185,7 @@ export function RegisterForm() {
                 and{" "}
                 <Link
                   href="/privacy"
+                  tabIndex={0}
                   className={link}
                   target="_blank"
                   rel="noopener"
@@ -204,7 +212,7 @@ export function RegisterForm() {
             className="w-full"
             disabled={isSubmitting || retryAfter > 0}
           >
-            {isSubmitting ? (
+            {apiPending ? (
               <>
                 <LoaderCircle size={18} className="motion-safe:animate-spin" />
                 Creating your account…
@@ -217,7 +225,7 @@ export function RegisterForm() {
       </form>
       <p className="mt-6 text-center type-body-sm text-muted-foreground">
         Already have an account?{" "}
-        <Link href="/login" className={link}>
+        <Link href="/login" tabIndex={0} className={link}>
           Log in
         </Link>
       </p>

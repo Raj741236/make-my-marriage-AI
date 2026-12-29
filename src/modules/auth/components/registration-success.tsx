@@ -15,7 +15,7 @@ export function RegistrationSuccess() {
         Welcome to Make My Marriage!
       </h1>
       <p>Your account has been created successfully.</p>
-      <ActionLink className="w-full" href="/">
+      <ActionLink className="w-full" href="/" tabIndex={0}>
         Back to homepage
       </ActionLink>
     </div>

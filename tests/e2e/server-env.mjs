@@ -13,11 +13,14 @@ import { testUri } from "./database.ts";
 // Never inherit a developer connection. The registration spec independently
 // requires validated test credentials before it can submit a form.
 process.env.MONGODB_URI = "";
-if (
-  process.env.npm_lifecycle_event !== "test:e2e:validation" &&
-  process.env.npm_lifecycle_event !== "test:e2e:errors" &&
-  existsSync(".env.test.local")
-) {
+const browserOnly = [
+  "validation",
+  "errors",
+  "responsive",
+  "a11y",
+  "browsers",
+].some((suite) => process.env.npm_lifecycle_event === "test:e2e:" + suite);
+if (!browserOnly && existsSync(".env.test.local")) {
   process.env.MONGODB_URI = testUri();
 }
 process.env.MMM_E2E = "1";

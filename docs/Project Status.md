@@ -10,7 +10,11 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Batch 2A complete** — On 2026-12-29 all 15 headed Chrome tests passed. Nine browser-only scenarios cover HTTP errors, lost connectivity, malformed responses, the client timeout and recovery. A live registration test drops the response after a successful write, verifies that the browser waits for a manual retry, checks duplicate rejection and registers a corrected address. Database tests compare public response fields with stored records, verify Argon2id hashes and timestamps and confirm fixture cleanup in `mmm_test`. The separate Atlas concurrency test, 21 offline auth tests, lint, type checking, formatting and production build passed.
 
-**Next step** — Batch 2B covers responsive layouts, cross-browser testing and accessibility. Review Next.js warnings about the ceremony image’s sticky parent, above-the-fold loading and smooth scrolling. Finalize the sample terms, privacy copy and consent handling before accepting real registrations.
+**Batch 2B complete** — On 2026-12-29 all 90 headed Playwright checks passed across Chrome (38), Firefox (26) and WebKit (26). The production build passed 39 checks including four desktop sizes at 200% text enlargement, monitoring for transient progress announcements on invalid submissions and checking the email sent on each retry. The isolated test server passed the remaining 51 checks, including live registration and cleanup. Coverage includes layouts from 320px to 1920px, reduced motion, keyboard navigation, error recovery and homepage FAQ navigation. The 24 axe scans reported no violations under the selected WCAG rules. A separate Chrome check at 200% browser zoom showed all five validation errors without horizontal overflow. The 21 offline tests, lint, TypeScript, formatting and production build passed.
+
+The registration layout now gives the photograph a desktop-only source, improves input contrast, enlarges the checkbox and mobile home link, announces progress and keeps links keyboard-reachable in WebKit. The three Next.js photo and scrolling warnings did not recur. Physical devices, Safari and screen readers still need manual review.
+
+**Next step** — Phase 2.1.8 Batch 3 covers final registration review, outstanding issues and documentation. Finalize the sample terms, privacy copy and consent handling before accepting real registrations.
 
 ## Milestone history
 

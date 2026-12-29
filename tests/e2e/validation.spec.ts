@@ -34,6 +34,26 @@ test("invalid fields block registration without sending a request", async ({
   });
   await page.goto("/register");
   const submit = page.getByRole("button", { name: "Create account" });
+  await expect(submit).toBeEnabled();
+  // A final empty live region alone would miss a transient announcement.
+  const status = page.getByRole("status");
+  await expect(status).toBeEmpty();
+  const statusChanges = await status.evaluateHandle((node) => {
+    let changes = 0;
+    const observer = new MutationObserver((records) => {
+      changes += records.length;
+    });
+    observer.observe(node, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    return () => {
+      changes += observer.takeRecords().length;
+      observer.disconnect();
+      return changes;
+    };
+  });
   await submit.click();
   await expect(page.locator('[aria-invalid="true"]')).toHaveCount(5);
   await expect(page.locator("#name")).toBeFocused();
@@ -75,6 +95,7 @@ test("invalid fields block registration without sending a request", async ({
     await field.fill(valid);
   }
   await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
+  expect(await statusChanges.evaluate((read) => read())).toBe(0);
   expect(calls).toBe(0);
 });
 

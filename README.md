@@ -47,14 +47,19 @@ Use `X-Request-Id` for troubleshooting. Errors include the same `requestId` and 
 
 ### Browser tests
 
-Install dependencies with `npm ci` and have Google Chrome installed. Only the account creation tests require Atlas access and the dedicated `mmm_test_user` connection to `mmm_test` in `.env.test.local`. Run these from the repository root.
+Install dependencies with `npm ci`, have Google Chrome installed and run `npx playwright install firefox webkit` for the additional browser engines. Only the account creation tests require Atlas access and the dedicated `mmm_test_user` connection to `mmm_test` in `.env.test.local`. Run these from the repository root.
 
 - `npm run test:e2e:validation` runs browser checks without reading database credentials or connecting to Atlas.
 - `npm run test:e2e:errors` simulates HTTP and network failures without Atlas. Playwright advances browser time to check the 20-second timeout, the four-second retry delay and a 30-second window without automatic retries.
 - `npm run test:e2e:db` runs the Chrome tests that write to `mmm_test`. To watch just these tests with slowed actions, use `npm run test:e2e:headed -- registration-database.spec.ts registration.spec.ts`.
-- `npm run test:e2e:headed` opens Chrome with slowed actions and a pause on the confirmation screen.
+- `npm run test:e2e:responsive` checks layout from 320px through 1920px, including breakpoint boundaries, 200% text size and desktop-only photograph requests. Each browser saves empty-form screenshots at 390px and 1440px under `test-results/` until the next run.
+- `npm run test:e2e:a11y` runs keyboard-only registration and axe scans on mobile and desktop layouts in the initial, invalid, server-error and success states.
+- `npm run test:e2e:browsers` checks validation, reduced motion, recovery, home navigation and FAQ interactions. These three new suites use simulated responses and need no database credentials.
+- `npm run test:e2e:headed` opens Chrome, Firefox and WebKit in sequence. Use `npm run test:e2e -- --headed` for a replay at normal speed.
 - `npm run test:e2e` runs the same checks in the background.
 - `npm run test:e2e:ui` opens Playwright's interactive test runner.
+
+Append `-- --headed` to any focused suite to watch it, or add `--project=firefox` after the separator to select a browser. Playwright uses a temporary Firefox profile with 1:1 CSS pixel scaling for Windows breakpoint tests. Phone sizes use desktop browser viewports. WebKit coverage and automated WCAG checks still leave physical device, Safari and screen reader testing for manual review.
 
 Playwright starts a separate Next.js development server on `http://127.0.0.1:3127`. Leave this port free. Each run copies the application into the ignored `.next-e2e/` workspace with its own `next-env.d.ts` and build output. Restart the runner after application edits to refresh the copy. The launcher sets `MMM_E2E=1` and clears inherited database settings. Do not add this flag to your usual development environment.
 

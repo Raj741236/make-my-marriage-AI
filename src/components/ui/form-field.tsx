@@ -47,7 +47,7 @@ export function FormField({
           aria-invalid={!!error}
           aria-describedby={error || hint ? description : undefined}
           className={cn(
-            "w-full h-[50px] bg-card rounded-lg border px-4 placeholder:text-muted-foreground/70 focus:border-primary-container aria-invalid:border-destructive disabled:bg-muted",
+            "w-full h-[50px] bg-card rounded-lg border border-muted-foreground/65 px-4 placeholder:text-muted-foreground/85 focus:border-primary-container aria-invalid:border-destructive disabled:bg-muted",
             password && "pr-12",
             className,
           )}

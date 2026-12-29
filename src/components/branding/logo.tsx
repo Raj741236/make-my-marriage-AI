@@ -3,6 +3,7 @@ export function Logo() {
   return (
     <Link
       href="/"
+      tabIndex={0}
       className="group inline-flex items-center gap-2 font-heading text-lg font-bold tracking-tight transition-colors hover:text-primary-container"
     >
       <svg

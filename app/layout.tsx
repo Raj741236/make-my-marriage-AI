@@ -21,7 +21,11 @@ export const metadata: Metadata = { title: "Make My Marriage" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${manrope.variable}`}>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${inter.variable} ${manrope.variable}`}
+    >
       <body>{children}</body>
     </html>
   );
