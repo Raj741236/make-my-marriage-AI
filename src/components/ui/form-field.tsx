@@ -20,6 +20,7 @@ type FieldProps = ComponentProps<"input"> & {
   id: string;
   label: string;
   error?: string;
+  reserveErrorFor?: string;
   hint?: string;
 };
 export function FormField({
@@ -27,6 +28,7 @@ export function FormField({
   label,
   type = "text",
   error,
+  reserveErrorFor,
   hint,
   className,
   ...input
@@ -64,7 +66,17 @@ export function FormField({
           </button>
         )}
       </div>
-      {error ? (
+      {reserveErrorFor && !hint ? (
+        <div className="grid type-body-sm [&>*]:col-start-1 [&>*]:row-start-1">
+          {/* Measure wrapping with the same icon width and gap as FieldError. */}
+          <span
+            aria-hidden="true"
+            data-message={reserveErrorFor}
+            className="invisible ml-[16px] pl-1.5 before:content-[attr(data-message)]"
+          />
+          <FieldError id={description} message={error} />
+        </div>
+      ) : error ? (
         <FieldError id={description} message={error} />
       ) : (
         hint && (

@@ -17,9 +17,12 @@ export const accountName = z
     }
   });
 
+export const emailLengthError =
+  "Email address must be 254 characters or fewer.";
+
 export const accountEmail = z
   .string()
   .trim()
   .toLowerCase()
-  .max(254, "Email address must be 254 characters or fewer.")
+  .max(254, emailLengthError)
   .pipe(z.email("Enter a valid email address."));

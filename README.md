@@ -17,7 +17,7 @@ Open [localhost:3000](http://localhost:3000) or the URL printed by Next.js. Chec
 
 The public landing page runs without database credentials. At `/register`, successful submission creates an account in `mmm_dev` during development. Use fictional details and a unique test password. The draft acknowledgement and password confirmation stay in the browser. After registration, return to the homepage.
 
-At `/login`, the responsive form is a preview. Log in displays a local notice without submitting credentials or creating a session. The password recovery link opens a temporary page with a return link.
+At `/login`, the preview validates each field on blur and both fields on submission. Use fictional credentials. A valid email and a nonempty password display a local notice without sending credentials or creating a session. The password recovery link opens a temporary page with a return link.
 
 ## Registration API
 
@@ -43,7 +43,7 @@ Use `X-Request-Id` for troubleshooting. Errors include the same `requestId` and 
 
 ### Local checks and Postman
 
-- `npm run test:auth` runs the model, registration client and API tests offline.
+- `npm run test:auth` runs the login schema, user model, registration client and API tests offline.
 - `npm run test:registration:atlas` uses the dedicated test credentials in `.env.test.local`. It exercises the route over loopback HTTP and removes its synthetic accounts. It never needs a running Next.js server.
 - Import [Registration.postman_collection.json](docs/postman/Registration.postman_collection.json) into Postman and run the collection once in order with a fresh development server. The default `baseUrl` is `http://localhost:3000`. This creates **one synthetic account in mmm_dev** and intentionally reaches the hourly limit. Use only a local development URL without a trailing slash.
 

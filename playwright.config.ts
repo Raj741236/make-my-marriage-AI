@@ -4,7 +4,7 @@ const baseURL = "http://127.0.0.1:3127";
 // The Playwright worker has its own argv but inherits the npm script name.
 const headed = process.env.npm_lifecycle_event === "test:e2e:headed";
 const browserOnly =
-  /(?:login-layout|registration-(?:browser|responsive|accessibility)|validation)\.spec\.ts$/;
+  /(?:login-(?:layout|validation)|registration-(?:browser|responsive|accessibility)|validation)\.spec\.ts$/;
 export default defineConfig({
   testDir: "./tests/e2e",
   workers: 1,

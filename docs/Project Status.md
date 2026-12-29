@@ -8,9 +8,9 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 2.1 complete for development and testing** — The [registration guide](features/Registration.md) and [test report](testing/Registration%20Test%20Report.md) cover the implementation, verification and launch prerequisites. Physical devices, Safari and spoken screen reader feedback remain unverified. Draft legal copy, consent handling, abuse protection and production configuration remain open.
 
-**Phase 2.2 in progress** — The login layout at `/login` is ready for review. The preview sends no credentials. Password recovery is a placeholder. Authentication and database-backed sessions are pending.
+**Phase 2.2 in progress** — The login preview at `/login` checks email format and password presence on blur and submission. Errors update as visitors edit each field. Invalid submissions focus the first field that needs correction. The preview sends no credentials. Password recovery is a placeholder. Authentication and database-backed sessions are pending.
 
-**Next step** — Phase 2.2.3 covers login validation, invalid credentials and loading states.
+**Next step** — Phase 2.2.3B covers simulated authentication, loading, invalid credentials and retry behavior.
 
 ## Milestone history
 
@@ -97,3 +97,11 @@ Verified on 2026-12-29.
 - Phase 2.2.2 replaced the placeholder with a [login page](../app/%28auth%29/login/page.tsx) and [login form](../src/modules/auth/components/login-form.tsx). The shared authentication layout supplies branding, navigation and the desktop wedding photo.
 - Visitors can toggle password visibility, open registration, return home and visit the temporary password recovery page. Submitting displays a preview notice. No login API or session is active.
 - All 12 [headed login checks](../tests/e2e/login-layout.spec.ts) passed in Chrome, Firefox and WebKit. Coverage includes 320px, 390px and 1440px layouts, axe scans, hover styling, keyboard interaction and navigation. Lint, TypeScript and production build passed.
+
+### 10. Login inline validation — Phase 2.2.3A complete
+
+Verified on 2026-12-29.
+
+- Connected React Hook Form to the [login schema](../src/modules/auth/schemas/login.ts). Email uses the shared normalization and 254-character limit. Passwords must be nonempty and whitespace is preserved. Valid submissions still display a local preview.
+- Passed 30 offline authentication tests and 18 headed login checks across Chrome, Firefox and WebKit, including [field correction, mobile focus and accessibility](../tests/e2e/login-validation.spec.ts). Lint, type checking, formatting and production build passed.
+- Reserved space for wrapping login errors so blur validation keeps controls under the pointer. The follow-up run passed all 72 headed browser checks, including 36 pointer cases at 320px and 1440px. All eight original click scenarios also passed in production Chrome with normal motion.
