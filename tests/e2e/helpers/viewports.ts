@@ -29,11 +29,19 @@ export async function checkLayout(page: Page) {
       const rect = element.getBoundingClientRect();
       const name =
         element.id || element.getAttribute("aria-label") || element.tagName;
+      // Visible overflow alone cannot detect enlarged lines colliding inside a heading.
+      if (element.matches("h1")) {
+        const style = getComputedStyle(element);
+        if (parseFloat(style.lineHeight) < parseFloat(style.fontSize))
+          failures.push("heading line height smaller than its text");
+      }
       if (rect.left < -1 || rect.right > width + 1 || rect.height === 0)
         failures.push(name + " outside viewport");
       if (
         element.matches("button,h1,[role=alert]") &&
-        element.scrollWidth > element.clientWidth + 1
+        (element.scrollWidth > element.clientWidth + 1 ||
+          (getComputedStyle(element).overflowY !== "visible" &&
+            element.scrollHeight > element.clientHeight + 1))
       )
         failures.push(name + " clipped");
       if (element.matches("button[aria-controls]")) {

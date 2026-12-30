@@ -21,12 +21,14 @@ The public landing page runs without database credentials. At `/register`, succe
 
 Visit `/login` with fictional details. The form validates on blur and submission. Enter any nonempty test password and try these addresses.
 
-| Email                                       | Result after 1.5 seconds                                                        |
-| ------------------------------------------- | ------------------------------------------------------------------------------- |
-| `invalid@example.com` (case-insensitive)    | An incorrect credentials alert receives focus. Edit either field to dismiss it. |
-| `test@example.com` or another valid address | A message confirms that the preview finished. You remain signed out.            |
+| Email                                       | Result after 1.5 seconds                                                 |
+| ------------------------------------------- | ------------------------------------------------------------------------ |
+| `invalid@example.com` (case-insensitive)    | An incorrect credentials alert appears. Edit either field to dismiss it. |
+| `test@example.com` or another valid address | A message confirms that the preview finished. You remain signed out.     |
 
 The preview runs in the browser using only the normalized email. It sends no credentials and creates no session. While waiting, the form hides the password, blocks repeat submissions and disables the password recovery link. Leaving the page cancels the simulation. Recovery still opens a placeholder page.
+
+If disabling the form leaves focus on the page body, the result receives focus and scrolls into view as needed. If you tab to another link during the wait, that link keeps focus and scrolls back into view if the result pushes it offscreen.
 
 ## Registration API
 
@@ -63,7 +65,8 @@ Install dependencies with `npm ci`, have Google Chrome installed and run `npx pl
 - `npm run test:e2e:validation` runs browser checks without reading database credentials or connecting to Atlas.
 - `npm run test:e2e:errors` simulates HTTP and network failures without Atlas. Playwright advances browser time to check the 20-second timeout, the four-second retry delay and a 30-second window without automatic retries.
 - `npm run test:e2e:db` runs the Chrome tests that write to `mmm_test`. To watch just these tests with slowed actions, use `npm run test:e2e:headed -- registration-database.spec.ts registration.spec.ts`.
-- `npm run test:e2e:responsive` checks layout from 320px through 1920px, including breakpoint boundaries, 200% text size and desktop-only photograph requests. Each browser saves empty-form screenshots at 390px and 1440px under `test-results/` until the next run.
+- `npm run test:e2e:responsive` checks login and registration layouts from 320px through 1920px, including breakpoint boundaries, 200% text size and desktop-only photograph requests. Empty-form screenshots under `test-results/` last until the next run.
+- `npm run test:e2e:responsive -- --headed --grep login` replays the five login states across 13 standard viewports and six enlarged layouts in Chrome, Firefox and WebKit. Text enlargement doubles the root font size. A separate Chrome test changes page zoom to 200% in a disposable profile and verifies both CSS viewport width and device pixel ratio. It uses Chrome's appearance settings and needs a desktop window wide enough to show the split layout at 100%.
 - `npm run test:e2e:a11y` runs keyboard-only registration and axe scans on mobile and desktop layouts in the initial, invalid, server-error and success states.
 - `npm run test:e2e:browsers` checks the login preview, registration validation, reduced motion, recovery, home navigation and FAQ interactions without database credentials. Use `npm run test:e2e:browsers -- --headed --grep login` for the login checks alone.
 - `npm run test:e2e:headed` opens Chrome, Firefox and WebKit in sequence. Use `npm run test:e2e -- --headed` for a replay at normal speed.

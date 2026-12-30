@@ -10,7 +10,7 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 2.2 in progress** — The [login preview](../README.md#login-preview) validates inputs and simulates a 1.5-second wait. Use `invalid@example.com` to try the invalid credentials alert and correct the address to retry. The preview sends no credentials. Password recovery is a placeholder. Authentication and database-backed sessions are pending.
 
-**Next step** — Phase 2.2.3C covers login accessibility and regression review.
+**Next step** — Phase 2.2.3C.1 responsive checks are complete. Phase 2.2.3C.2 covers keyboard navigation, accessibility scans and screen reader review.
 
 ## Milestone history
 
@@ -113,3 +113,13 @@ Verified on 2026-12-29.
 - The [login form](../src/modules/auth/components/login-form.tsx) masks the password, announces progress after validation and prevents repeated submissions. The [temporary simulation](../src/modules/auth/services/login-preview.ts) uses only the normalized email and cancels on navigation.
 - Invalid credentials focus an alert and preserve both entries for correction. Editing either field dismisses the alert. A completed preview leaves the visitor signed out. Real authentication and password recovery remain pending.
 - All 84 headed browser checks passed across Chrome, Firefox and WebKit, including [preview timing, duplicate prevention, recovery and cancellation](../tests/e2e/login-states.spec.ts), pointer interactions and registration regressions. All 30 offline authentication tests, lint, type checking, formatting and production build passed.
+
+### 12. Login responsive testing and zoom — Phase 2.2.3C.1 complete
+
+Verified on 2026-12-30.
+
+- Fixed horizontal overflow at 320px with doubled text and overlapping desktop headings on login and registration. Narrow layouts allow wrapping, and heading line height scales with text. Long login placeholders use an ellipsis while labels remain visible.
+- Tested [five login states](../tests/e2e/helpers/login-layout.ts) across [13 standard and six enlarged viewports](../tests/e2e/login-responsive.spec.ts) in Chrome, Firefox and WebKit. Verified [200% browser zoom](../tests/e2e/login-zoom.spec.ts) in a disposable Chrome profile using CSS viewport width and pixel ratio.
+- All 154 headed checks passed, including 58 login layout and zoom checks, 42 login validation and pointer checks, and 54 registration layout checks. Lint, type checking, formatting and production build passed. Mobile coverage used desktop viewports. Physical phones, Safari and native zoom outside Chrome remain unverified.
+- Follow-up keyboard fixes preserve deliberate navigation and reveal the result when focus stays with the submitting form or drops to the page. The tests no longer scroll results into view. All 85 headed login responsive, zoom and state checks passed, including Enter at 320×568, 390×420 and 568×320 and Tab during both outcomes. Six additional keyboard checks passed in production Chrome.
+- The focused Create an account link now stays visible when either result shifts the layout. All 21 focused keyboard checks passed across the three browsers, including both outcomes at 320×568 and 390×420. Production Chrome also confirmed full link visibility after both outcomes at 320×568.

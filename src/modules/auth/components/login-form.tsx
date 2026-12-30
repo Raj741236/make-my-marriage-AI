@@ -24,7 +24,9 @@ export function LoginForm() {
   >("idle");
   const [visible, setVisible] = useState(false);
   const attempt = useRef<AbortController | null>(null);
+  const fields = useRef<HTMLFieldSetElement>(null);
   const banner = useRef<HTMLParagraphElement>(null);
+  const completion = useRef<HTMLParagraphElement>(null);
   const pending = state === "pending";
   const {
     register,
@@ -38,7 +40,23 @@ export function LoginForm() {
 
   useEffect(() => () => attempt.current?.abort(), []);
   useEffect(() => {
-    if (state === "invalid") banner.current?.focus();
+    if (state !== "invalid" && state !== "complete") return;
+    const result = state === "invalid" ? banner.current : completion.current;
+    if (!result) return;
+
+    // Preserve navigation during the wait, even when the result shifts the link.
+    const active = document.activeElement;
+    const navigated =
+      active &&
+      active !== document.body &&
+      active !== document.documentElement &&
+      !fields.current?.contains(active);
+    const target = navigated ? active : result;
+    if (!navigated) result.focus({ preventScroll: true });
+    const { top, bottom } = target.getBoundingClientRect();
+    if (top < 0 || bottom > window.innerHeight) {
+      target.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
   }, [state]);
 
   return (
@@ -78,7 +96,7 @@ export function LoginForm() {
             ref={banner}
             role="alert"
             tabIndex={-1}
-            className="mb-6 flex items-start gap-3 rounded-lg bg-destructive/5 px-4 py-3 type-body-sm text-destructive"
+            className="mb-6 scroll-m-2 flex items-start gap-3 rounded-lg bg-destructive/5 px-4 py-3 type-body-sm text-destructive"
           >
             <CircleAlert
               size={18}
@@ -89,13 +107,18 @@ export function LoginForm() {
           </p>
         )}
         {/* Keep native submission disabled until React can handle the preview. */}
-        <fieldset disabled={!isReady || pending} className="min-w-0 space-y-1">
+        <fieldset
+          ref={fields}
+          disabled={!isReady || pending}
+          className="min-w-0 space-y-1"
+        >
           <FormField
             id="email"
             type="email"
             label="Email address"
             autoComplete="email"
             placeholder="Enter your email address"
+            className="placeholder-shown:text-ellipsis"
             required
             {...register("email")}
             error={errors.email?.message}
@@ -109,6 +132,7 @@ export function LoginForm() {
               autoComplete="current-password"
               passwordVisibility={{ visible, onChange: setVisible }}
               placeholder="Enter your password"
+              className="placeholder-shown:text-ellipsis"
               required
               {...register("password")}
               error={errors.password?.message}
@@ -148,7 +172,12 @@ export function LoginForm() {
           </div>
         </fieldset>
       </form>
-      <p role="status" className="type-body-sm text-primary text-center">
+      <p
+        ref={completion}
+        role="status"
+        tabIndex={state === "complete" ? -1 : undefined}
+        className="scroll-m-2 type-body-sm text-primary text-center"
+      >
         {pending && <span className="sr-only">Logging in...</span>}
         {state === "complete" && (
           <span className="mt-3 block">
@@ -158,7 +187,7 @@ export function LoginForm() {
       </p>
       <p className="mt-7 text-center type-body-sm text-muted-foreground">
         New to Make My Marriage?{" "}
-        <Link href="/register" tabIndex={0} className={link}>
+        <Link href="/register" tabIndex={0} className={`${link} scroll-m-2`}>
           Create an account
         </Link>
       </p>

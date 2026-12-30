@@ -81,7 +81,7 @@ export function RegisterForm() {
   if (complete) return <RegistrationSuccess />;
   return (
     <>
-      <h1 className="type-headline-md lg:text-4xl lg:leading-[44px]">
+      <h1 className="type-headline-md lg:text-4xl lg:leading-[2.75rem]">
         Create your account.
       </h1>
       <p className="mt-2 text-muted-foreground">

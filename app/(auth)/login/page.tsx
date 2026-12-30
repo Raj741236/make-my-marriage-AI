@@ -5,7 +5,7 @@ export const metadata = { title: "Log in | Make My Marriage" };
 export default function LoginPage() {
   return (
     <>
-      <h1 className="type-headline-md lg:text-4xl lg:leading-[44px]">
+      <h1 className="type-headline-md lg:text-4xl lg:leading-[2.75rem]">
         Welcome back.
       </h1>
       <p className="mt-2 text-muted-foreground">
