@@ -17,7 +17,16 @@ Open [localhost:3000](http://localhost:3000) or the URL printed by Next.js. Chec
 
 The public landing page runs without database credentials. At `/register`, successful submission creates an account in `mmm_dev` during development. Use fictional details and a unique test password. The draft acknowledgement and password confirmation stay in the browser. After registration, return to the homepage.
 
-At `/login`, the preview validates each field on blur and both fields on submission. Use fictional credentials. A valid email and a nonempty password display a local notice without sending credentials or creating a session. The password recovery link opens a temporary page with a return link.
+### Login preview
+
+Visit `/login` with fictional details. The form validates on blur and submission. Enter any nonempty test password and try these addresses.
+
+| Email                                       | Result after 1.5 seconds                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------- |
+| `invalid@example.com` (case-insensitive)    | An incorrect credentials alert receives focus. Edit either field to dismiss it. |
+| `test@example.com` or another valid address | A message confirms that the preview finished. You remain signed out.            |
+
+The preview runs in the browser using only the normalized email. It sends no credentials and creates no session. While waiting, the form hides the password, blocks repeat submissions and disables the password recovery link. Leaving the page cancels the simulation. Recovery still opens a placeholder page.
 
 ## Registration API
 

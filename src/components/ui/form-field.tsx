@@ -21,6 +21,10 @@ type FieldProps = ComponentProps<"input"> & {
   label: string;
   error?: string;
   reserveErrorFor?: string;
+  passwordVisibility?: {
+    visible: boolean;
+    onChange: (visible: boolean) => void;
+  };
   hint?: string;
 };
 export function FormField({
@@ -29,11 +33,14 @@ export function FormField({
   type = "text",
   error,
   reserveErrorFor,
+  passwordVisibility,
   hint,
   className,
   ...input
 }: FieldProps) {
-  const [visible, setVisible] = useState(false);
+  const [localVisible, setLocalVisible] = useState(false);
+  const visible = passwordVisibility?.visible ?? localVisible;
+  const setVisible = passwordVisibility?.onChange ?? setLocalVisible;
   const password = type === "password";
   const description = id + "-description";
   return (

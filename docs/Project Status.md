@@ -8,9 +8,9 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 2.1 complete for development and testing** — The [registration guide](features/Registration.md) and [test report](testing/Registration%20Test%20Report.md) cover the implementation, verification and launch prerequisites. Physical devices, Safari and spoken screen reader feedback remain unverified. Draft legal copy, consent handling, abuse protection and production configuration remain open.
 
-**Phase 2.2 in progress** — The login preview at `/login` checks email format and password presence on blur and submission. Errors update as visitors edit each field. Invalid submissions focus the first field that needs correction. The preview sends no credentials. Password recovery is a placeholder. Authentication and database-backed sessions are pending.
+**Phase 2.2 in progress** — The [login preview](../README.md#login-preview) validates inputs and simulates a 1.5-second wait. Use `invalid@example.com` to try the invalid credentials alert and correct the address to retry. The preview sends no credentials. Password recovery is a placeholder. Authentication and database-backed sessions are pending.
 
-**Next step** — Phase 2.2.3B covers simulated authentication, loading, invalid credentials and retry behavior.
+**Next step** — Phase 2.2.3C covers login accessibility and regression review.
 
 ## Milestone history
 
@@ -105,3 +105,11 @@ Verified on 2026-12-29.
 - Connected React Hook Form to the [login schema](../src/modules/auth/schemas/login.ts). Email uses the shared normalization and 254-character limit. Passwords must be nonempty and whitespace is preserved. Valid submissions still display a local preview.
 - Passed 30 offline authentication tests and 18 headed login checks across Chrome, Firefox and WebKit, including [field correction, mobile focus and accessibility](../tests/e2e/login-validation.spec.ts). Lint, type checking, formatting and production build passed.
 - Reserved space for wrapping login errors so blur validation keeps controls under the pointer. The follow-up run passed all 72 headed browser checks, including 36 pointer cases at 320px and 1440px. All eight original click scenarios also passed in production Chrome with normal motion.
+
+### 11. Login loading and simulated authentication — Phase 2.2.3B complete
+
+Verified on 2026-12-29.
+
+- The [login form](../src/modules/auth/components/login-form.tsx) masks the password, announces progress after validation and prevents repeated submissions. The [temporary simulation](../src/modules/auth/services/login-preview.ts) uses only the normalized email and cancels on navigation.
+- Invalid credentials focus an alert and preserve both entries for correction. Editing either field dismisses the alert. A completed preview leaves the visitor signed out. Real authentication and password recovery remain pending.
+- All 84 headed browser checks passed across Chrome, Firefox and WebKit, including [preview timing, duplicate prevention, recovery and cancellation](../tests/e2e/login-states.spec.ts), pointer interactions and registration regressions. All 30 offline authentication tests, lint, type checking, formatting and production build passed.

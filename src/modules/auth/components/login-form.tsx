@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { CircleAlert, LoaderCircle } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
+import { previewLogin } from "../services/login-preview";
 import { emailLengthError } from "../schemas/account-fields";
 import {
   loginSchema,
@@ -17,7 +19,13 @@ const link =
   "font-medium text-primary-container transition-colors hover:text-primary";
 
 export function LoginForm() {
-  const [preview, setPreview] = useState(false);
+  const [state, setState] = useState<
+    "idle" | "pending" | "invalid" | "complete"
+  >("idle");
+  const [visible, setVisible] = useState(false);
+  const attempt = useRef<AbortController | null>(null);
+  const banner = useRef<HTMLParagraphElement>(null);
+  const pending = state === "pending";
   const {
     register,
     handleSubmit,
@@ -28,20 +36,60 @@ export function LoginForm() {
     defaultValues: { email: "", password: "" },
   });
 
+  useEffect(() => () => attempt.current?.abort(), []);
+  useEffect(() => {
+    if (state === "invalid") banner.current?.focus();
+  }, [state]);
+
   return (
     <>
       <form
         method="post"
         noValidate
         className="mt-8"
-        onChange={() => setPreview(false)}
-        onSubmit={handleSubmit(
-          () => setPreview(true),
-          () => setPreview(false),
-        )}
+        aria-busy={pending}
+        onChange={() => {
+          if (!pending) setState("idle");
+        }}
+        onSubmit={async (event) => {
+          event.preventDefault();
+          // Lock before async validation, but announce progress only after it passes.
+          if (attempt.current) return;
+          const controller = new AbortController();
+          attempt.current = controller;
+          try {
+            await handleSubmit(
+              async ({ email }) => {
+                if (controller.signal.aborted) return;
+                setVisible(false);
+                setState("pending");
+                const result = await previewLogin(email, controller.signal);
+                if (result !== "cancelled") setState(result);
+              },
+              () => setState("idle"),
+            )(event);
+          } finally {
+            attempt.current = null;
+          }
+        }}
       >
+        {state === "invalid" && (
+          <p
+            ref={banner}
+            role="alert"
+            tabIndex={-1}
+            className="mb-6 flex items-start gap-3 rounded-lg bg-destructive/5 px-4 py-3 type-body-sm text-destructive"
+          >
+            <CircleAlert
+              size={18}
+              aria-hidden="true"
+              className="mt-0.5 shrink-0"
+            />
+            Incorrect email or password. Please try again.
+          </p>
+        )}
         {/* Keep native submission disabled until React can handle the preview. */}
-        <fieldset disabled={!isReady} className="min-w-0 space-y-1">
+        <fieldset disabled={!isReady || pending} className="min-w-0 space-y-1">
           <FormField
             id="email"
             type="email"
@@ -59,6 +107,7 @@ export function LoginForm() {
               type="password"
               label="Password"
               autoComplete="current-password"
+              passwordVisibility={{ visible, onChange: setVisible }}
               placeholder="Enter your password"
               required
               {...register("password")}
@@ -66,25 +115,47 @@ export function LoginForm() {
               reserveErrorFor={passwordRequiredError}
             />
             <div className="flex justify-end type-body-sm">
-              <Link href="/forgot-password" tabIndex={0} className={link}>
-                Forgot password?
-              </Link>
+              {pending ? (
+                <span
+                  role="link"
+                  aria-disabled="true"
+                  className="font-medium text-muted-foreground"
+                >
+                  Forgot password?
+                </span>
+              ) : (
+                <Link href="/forgot-password" tabIndex={0} className={link}>
+                  Forgot password?
+                </Link>
+              )}
             </div>
           </div>
           <div className="pt-5">
-            <Button type="submit" className="w-full">
-              Log in
-            </Button>
-            <p role="status" className="type-body-sm text-primary text-center">
-              {preview && (
-                <span className="mt-3 block">
-                  This is a preview. Login isn’t available yet.
-                </span>
+            <Button type="submit" className="w-full" disabled={pending}>
+              {pending ? (
+                <>
+                  <LoaderCircle
+                    size={18}
+                    aria-hidden="true"
+                    className="motion-safe:animate-spin"
+                  />
+                  Logging in...
+                </>
+              ) : (
+                "Log in"
               )}
-            </p>
+            </Button>
           </div>
         </fieldset>
       </form>
+      <p role="status" className="type-body-sm text-primary text-center">
+        {pending && <span className="sr-only">Logging in...</span>}
+        {state === "complete" && (
+          <span className="mt-3 block">
+            Login preview completed. Authentication is not connected yet.
+          </span>
+        )}
+      </p>
       <p className="mt-7 text-center type-body-sm text-muted-foreground">
         New to Make My Marriage?{" "}
         <Link href="/register" tabIndex={0} className={link}>
