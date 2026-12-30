@@ -14,30 +14,18 @@ async function prepare(page: Page, email: string) {
   await page.locator("#email").fill(email);
   await page.locator("#password").fill(password);
   await page.clock.pauseAt(start + 60_000);
-  // Count actual preview timers, including concurrent attempts with identical UI.
-  await page.evaluate(() => {
-    const browser: Window = window;
-    const schedule = browser.setTimeout;
-    const clear = browser.clearTimeout;
-    const active = new Set<number>();
-    let starts = 0;
-    browser.setTimeout = (fn, delay, ...args) => {
-      const id = schedule(fn, delay, ...args);
-      if (delay === 1500) {
-        active.add(id);
-        starts++;
-      }
-      return id;
-    };
-    browser.clearTimeout = (id) => {
-      if (id !== undefined) active.delete(id);
-      clear(id);
-    };
-    Object.defineProperty(window, "previewTimers", {
-      get: () => ({ starts, cancelled: starts - active.size }),
+  const attempts = await page.evaluateHandle(() => {
+    const counts = { starts: 0, cancelled: 0 };
+    window.addEventListener("mmm:login-preview", (event) => {
+      counts.starts++;
+      const signal: AbortSignal = (event as CustomEvent).detail.signal;
+      signal.addEventListener("abort", () => counts.cancelled++, {
+        once: true,
+      });
     });
+    return counts;
   });
-  return () => page.evaluate(() => Reflect.get(window, "previewTimers"));
+  return () => attempts.jsonValue();
 }
 
 test("login waits 1500ms, masks the password and ignores duplicate submissions", async ({
@@ -48,7 +36,7 @@ test("login waits 1500ms, masks the password and ignores duplicate submissions",
     if (request.method() === "POST" || request.url().includes("/api/"))
       requests.push(request.url());
   });
-  const timers = await prepare(page, "test@example.com");
+  const attempts = await prepare(page, "test@example.com");
   await page.getByRole("button", { name: "Show password" }).click();
   const secret = page.locator("#password");
   await expect(secret).toHaveAttribute("type", "text");
@@ -79,7 +67,7 @@ test("login waits 1500ms, masks the password and ignores duplicate submissions",
   await expect(secret).toBeEnabled();
   await expect(forgot).toHaveAttribute("href", "/forgot-password");
   await expect(page).toHaveURL("/login");
-  expect((await timers()).starts).toBe(1);
+  expect((await attempts()).starts).toBe(1);
   expect(requests).toEqual([]);
 });
 
@@ -88,7 +76,7 @@ test("login rejects the preview address, allows manual correction and never retr
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const timers = await prepare(page, "INVALID@Example.COM");
+  const attempts = await prepare(page, "INVALID@Example.COM");
   const secret = page.locator("#password");
   const email = page.locator("#email");
   const banner = page.locator("form").getByRole("alert");
@@ -105,7 +93,7 @@ test("login rejects the preview address, allows manual correction and never retr
   await expect(secret).toHaveAttribute("type", "password");
   await checkLayout(page);
   await page.clock.runFor(30_000);
-  expect((await timers()).starts).toBe(1);
+  expect((await attempts()).starts).toBe(1);
   await secret.fill("Another example");
   await expect(banner).toHaveCount(0);
   await secret.press("Enter");
@@ -118,18 +106,18 @@ test("login rejects the preview address, allows manual correction and never retr
   await expect(busy).toBeDisabled();
   await page.clock.runFor(1500);
   await expect(page.getByRole("status")).toHaveText(complete);
-  expect((await timers()).starts).toBe(3);
+  expect((await attempts()).starts).toBe(3);
 });
 
 test("login skips simulation on invalid input and cancels it on navigation", async ({
   page,
 }) => {
-  const timers = await prepare(page, "person@");
+  const attempts = await prepare(page, "person@");
   const submit = page.getByRole("button", { name: "Log in" });
   await submit.click();
   await expect(page.locator("#email")).toBeFocused();
   await expect(page.getByRole("status")).toBeEmpty();
-  expect((await timers()).starts).toBe(0);
+  expect((await attempts()).starts).toBe(0);
   await page.locator("#email").fill("test@example.com");
   // Dispatch both submissions before React can disable the fieldset.
   await page.locator("form").evaluate((form: HTMLFormElement) => {
@@ -139,7 +127,7 @@ test("login skips simulation on invalid input and cancels it on navigation", asy
   await expect(page.getByRole("status")).toHaveText("Logging in...");
   await page.getByRole("link", { name: "Create an account" }).click();
   await expect(page).toHaveURL("/register");
-  await expect.poll(timers).toEqual({ starts: 1, cancelled: 1 });
+  await expect.poll(attempts).toEqual({ starts: 1, cancelled: 1 });
 });
 
 test("login invalid credentials banner passes accessibility checks", async ({

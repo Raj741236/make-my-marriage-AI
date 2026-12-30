@@ -10,7 +10,7 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 2.2 in progress** — The [login preview](../README.md#login-preview) validates inputs and simulates a 1.5-second wait. Use `invalid@example.com` to try the invalid credentials alert and correct the address to retry. The preview sends no credentials. Password recovery is a placeholder. Authentication and database-backed sessions are pending.
 
-**Next step** — Phase 2.2.3C.1 responsive checks are complete. Phase 2.2.3C.2 covers keyboard navigation, accessibility scans and screen reader review.
+**Next step** — Phase 2.2.3C.3 covers the final login preview regression review. Keyboard and automated accessibility checks passed. Windows Narrator confirmed the login errors. Spoken loading and completion messages still need verification.
 
 ## Milestone history
 
@@ -123,3 +123,12 @@ Verified on 2026-12-30.
 - All 154 headed checks passed, including 58 login layout and zoom checks, 42 login validation and pointer checks, and 54 registration layout checks. Lint, type checking, formatting and production build passed. Mobile coverage used desktop viewports. Physical phones, Safari and native zoom outside Chrome remain unverified.
 - Follow-up keyboard fixes preserve deliberate navigation and reveal the result when focus stays with the submitting form or drops to the page. The tests no longer scroll results into view. All 85 headed login responsive, zoom and state checks passed, including Enter at 320×568, 390×420 and 568×320 and Tab during both outcomes. Six additional keyboard checks passed in production Chrome.
 - The focused Create an account link now stays visible when either result shifts the layout. All 21 focused keyboard checks passed across the three browsers, including both outcomes at 320×568 and 390×420. Production Chrome also confirmed full link visibility after both outcomes at 320×568.
+
+### 13. Login keyboard navigation and accessibility — Phase 2.2.3C.2
+
+Tested on 2026-12-30.
+
+- Fixed clipped focus outlines on short screens. [Keyboard tests](../tests/e2e/login-keyboard.spec.ts) cover forward and reverse navigation at six viewport sizes, password visibility, error correction and navigation to registration.
+- All 60 headed checks passed across Chrome, Firefox and WebKit, including 21 short-screen regressions and nine registration checks. [Login accessibility tests](../tests/e2e/login-accessibility.spec.ts) found no violations of the selected axe rules across five states at 375px and 1280px. They also verify reduced motion and live-region updates.
+- Windows Narrator in Chrome read both required-field errors and the incorrect-credentials alert. Browser focus moved to the address bar during the check, so spoken progress and completion remain unverified. Physical phones and Safari still need manual review.
+- Follow-up tests covered enlarged focus outlines and isolated the preview delay from unrelated browser timers. All 75 headed checks passed, followed by 27 focused checks after the final timer adjustment.

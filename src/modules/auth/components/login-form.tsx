@@ -18,6 +18,20 @@ import {
 const link =
   "font-medium text-primary-container transition-colors hover:text-primary";
 
+function revealFocus(target: Element) {
+  const { top, bottom } = target.getBoundingClientRect();
+  const style = getComputedStyle(target);
+  const clearance = Math.max(
+    0,
+    parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset),
+  );
+  const above = Math.floor(top - clearance);
+  const below = Math.ceil(bottom + clearance - window.innerHeight);
+  // Native scroll margins can be smaller than the current focus outline.
+  if (above < 0 || below > 0)
+    window.scrollBy({ top: above < 0 ? above : below, behavior: "instant" });
+}
+
 export function LoginForm() {
   const [state, setState] = useState<
     "idle" | "pending" | "invalid" | "complete"
@@ -40,6 +54,24 @@ export function LoginForm() {
 
   useEffect(() => () => attempt.current?.abort(), []);
   useEffect(() => {
+    // Some browsers scroll just enough for the control, clipping the outline.
+    // Wait for native Tab navigation and leave pointer interactions alone.
+    let frame: number;
+    function onTab(event: KeyboardEvent) {
+      if (event.key !== "Tab") return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (active?.matches("main :focus-visible")) revealFocus(active);
+      });
+    }
+    document.addEventListener("keydown", onTab);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", onTab);
+    };
+  }, []);
+  useEffect(() => {
     if (state !== "invalid" && state !== "complete") return;
     const result = state === "invalid" ? banner.current : completion.current;
     if (!result) return;
@@ -53,10 +85,7 @@ export function LoginForm() {
       !fields.current?.contains(active);
     const target = navigated ? active : result;
     if (!navigated) result.focus({ preventScroll: true });
-    const { top, bottom } = target.getBoundingClientRect();
-    if (top < 0 || bottom > window.innerHeight) {
-      target.scrollIntoView({ block: "nearest", behavior: "instant" });
-    }
+    revealFocus(target);
   }, [state]);
 
   return (

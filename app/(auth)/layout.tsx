@@ -16,7 +16,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
     sizes: "48vw",
   });
   return (
-    <main className="min-h-dvh lg:grid lg:grid-cols-[52%_48%]">
+    <main className="min-h-dvh lg:grid lg:grid-cols-[52%_48%] [&_:is(a,input,button)]:scroll-my-2">
       <div className="flex flex-col min-h-dvh px-[min(1.25rem,20px)] py-6 sm:px-10 sm:py-8 lg:px-12 [overflow-wrap:anywhere]">
         <header className="flex items-center justify-between flex-wrap gap-3">
           <Logo />

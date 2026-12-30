@@ -9,7 +9,7 @@
   "scripts": {
     "test:e2e": "playwright test",
     "test:e2e:responsive": "playwright test registration-responsive.spec.ts login-responsive.spec.ts login-zoom.spec.ts",
-    "test:e2e:a11y": "playwright test registration-accessibility.spec.ts",
+    "test:e2e:a11y": "playwright test registration-accessibility.spec.ts login-accessibility.spec.ts login-keyboard.spec.ts",
     "test:e2e:browsers": "playwright test login-layout.spec.ts login-validation.spec.ts login-states.spec.ts registration-browser.spec.ts validation.spec.ts",
     "test:e2e:validation": "playwright test validation.spec.ts",
     "test:e2e:errors": "playwright test registration-errors.spec.ts",

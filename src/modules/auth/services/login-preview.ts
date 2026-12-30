@@ -2,15 +2,26 @@
 export function previewLogin(email: string, signal: AbortSignal) {
   return new Promise<"invalid" | "complete" | "cancelled">((resolve) => {
     if (signal.aborted) return resolve("cancelled");
-    const timer = window.setTimeout(() => {
+    function finish() {
       signal.removeEventListener("abort", cancel);
       resolve(email === "invalid@example.com" ? "invalid" : "complete");
-    }, 1500);
+    }
 
     function cancel() {
       window.clearTimeout(timer);
       resolve("cancelled");
     }
+    // Only the isolated Playwright server exposes this credential-free control.
+    const held =
+      process.env.NODE_ENV === "development" &&
+      process.env.NEXT_PUBLIC_MMM_E2E === "1" &&
+      !window.dispatchEvent(
+        new CustomEvent("mmm:login-preview", {
+          cancelable: true,
+          detail: { signal, finish },
+        }),
+      );
+    const timer = held ? undefined : window.setTimeout(finish, 1500);
     signal.addEventListener("abort", cancel, { once: true });
   });
 }
