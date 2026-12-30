@@ -10,7 +10,7 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 2.2 in progress** — The [login preview](../README.md#login-preview) validates inputs and simulates a 1.5-second wait. Use `invalid@example.com` to try the invalid credentials alert and correct the address to retry. The preview sends no credentials. Password recovery is a placeholder. Authentication and database-backed sessions are pending.
 
-**Next step** — Phase 2.2.3C.3 covers the final login preview regression review. Keyboard and automated accessibility checks passed. Windows Narrator confirmed the login errors. Spoken loading and completion messages still need verification.
+**Next step** — The [login frontend](features/Login.md) is complete for preview testing. Next, implement the login API and session handling. Windows Narrator confirmed errors and completion. Spoken loading remains unverified.
 
 ## Milestone history
 
@@ -132,3 +132,10 @@ Tested on 2026-12-30.
 - All 60 headed checks passed across Chrome, Firefox and WebKit, including 21 short-screen regressions and nine registration checks. [Login accessibility tests](../tests/e2e/login-accessibility.spec.ts) found no violations of the selected axe rules across five states at 375px and 1280px. They also verify reduced motion and live-region updates.
 - Windows Narrator in Chrome read both required-field errors and the incorrect-credentials alert. Browser focus moved to the address bar during the check, so spoken progress and completion remain unverified. Physical phones and Safari still need manual review.
 - Follow-up tests covered enlarged focus outlines and isolated the preview delay from unrelated browser timers. All 75 headed checks passed, followed by 27 focused checks after the final timer adjustment.
+
+### 14. Login frontend review and regression — Phase 2.2.3C.3 complete
+
+Verified on 2026-12-30.
+
+- Every submission masks the password. Preview completion clears it, and failure preserves entries for manual retry. Shared password inputs disable spellchecking, autocorrection and capitalization.
+- All 284 headed checks, 30 offline tests and one Atlas integration test passed. The [test report](testing/Login%20Test%20Report.md) records coverage and manual limits. Real login, sessions and password recovery remain pending.

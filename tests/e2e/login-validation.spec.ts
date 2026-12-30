@@ -76,6 +76,8 @@ test("login validates on blur and clears errors as fields are corrected", async 
   await expect(errors).toHaveCount(0);
   await password.press("Enter");
   await expect(page.getByRole("status")).toContainText("preview");
+  await expect(password).toHaveValue("");
+  await password.fill("x");
   await password.clear();
   await expect(page.getByRole("status")).toBeEmpty();
   await expect(password).toHaveAccessibleDescription("Password is required.");

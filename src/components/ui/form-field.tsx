@@ -53,6 +53,9 @@ export function FormField({
           {...input}
           id={id}
           type={password && visible ? "text" : type}
+          spellCheck={password ? false : input.spellCheck}
+          autoCorrect={password ? "off" : input.autoCorrect}
+          autoCapitalize={password ? "none" : input.autoCapitalize}
           aria-invalid={!!error}
           aria-describedby={error || hint ? description : undefined}
           className={cn(

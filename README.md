@@ -26,7 +26,7 @@ Visit `/login` with fictional details. The form validates on blur and submission
 | `invalid@example.com` (case-insensitive)    | An incorrect credentials alert appears. Edit either field to dismiss it. |
 | `test@example.com` or another valid address | A message confirms that the preview finished. You remain signed out.     |
 
-The preview runs in the browser using only the normalized email. It sends no credentials and creates no session. While waiting, the form hides the password, blocks repeat submissions and disables the password recovery link. Leaving the page cancels the simulation. Recovery still opens a placeholder page.
+The [login preview](docs/features/Login.md) uses only the normalized email in the browser. It sends no credentials and creates no session. Every submission masks the password. Completion clears it and keeps the email. Errors preserve both fields for manual retry. While waiting, the form blocks repeat submissions and disables the password recovery link. Leaving the page cancels the simulation. Recovery still opens a placeholder page.
 
 If disabling the form leaves focus on the page body, the result receives focus and scrolls into view as needed. If you tab to another link during the wait, that link keeps focus and scrolls back into view if the result pushes it offscreen.
 

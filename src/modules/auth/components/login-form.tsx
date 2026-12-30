@@ -34,7 +34,7 @@ function revealFocus(target: Element) {
 
 export function LoginForm() {
   const [state, setState] = useState<
-    "idle" | "pending" | "invalid" | "complete"
+    "idle" | "pending" | "invalid" | "error" | "complete"
   >("idle");
   const [visible, setVisible] = useState(false);
   const attempt = useRef<AbortController | null>(null);
@@ -44,6 +44,7 @@ export function LoginForm() {
   const pending = state === "pending";
   const {
     register,
+    resetField,
     handleSubmit,
     formState: { errors, isReady },
   } = useForm<LoginFields>({
@@ -72,8 +73,8 @@ export function LoginForm() {
     };
   }, []);
   useEffect(() => {
-    if (state !== "invalid" && state !== "complete") return;
-    const result = state === "invalid" ? banner.current : completion.current;
+    if (state === "idle" || state === "pending") return;
+    const result = state === "complete" ? completion.current : banner.current;
     if (!result) return;
 
     // Preserve navigation during the wait, even when the result shifts the link.
@@ -102,25 +103,28 @@ export function LoginForm() {
           event.preventDefault();
           // Lock before async validation, but announce progress only after it passes.
           if (attempt.current) return;
+          setVisible(false);
           const controller = new AbortController();
           attempt.current = controller;
           try {
             await handleSubmit(
               async ({ email }) => {
                 if (controller.signal.aborted) return;
-                setVisible(false);
                 setState("pending");
                 const result = await previewLogin(email, controller.signal);
+                if (result === "complete") resetField("password");
                 if (result !== "cancelled") setState(result);
               },
               () => setState("idle"),
             )(event);
+          } catch {
+            if (!controller.signal.aborted) setState("error");
           } finally {
             attempt.current = null;
           }
         }}
       >
-        {state === "invalid" && (
+        {(state === "invalid" || state === "error") && (
           <p
             ref={banner}
             role="alert"
@@ -132,7 +136,9 @@ export function LoginForm() {
               aria-hidden="true"
               className="mt-0.5 shrink-0"
             />
-            Incorrect email or password. Please try again.
+            {state === "invalid"
+              ? "Incorrect email or password. Please try again."
+              : "We couldn’t complete the login preview. Please try again."}
           </p>
         )}
         {/* Keep native submission disabled until React can handle the preview. */}

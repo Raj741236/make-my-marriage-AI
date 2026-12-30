@@ -31,10 +31,10 @@ async function prepare(page: Page, email: string) {
 test("login waits 1500ms, masks the password and ignores duplicate submissions", async ({
   page,
 }) => {
-  const requests: string[] = [];
+  let sentRequest = false;
   page.on("request", (request) => {
     if (request.method() === "POST" || request.url().includes("/api/"))
-      requests.push(request.url());
+      sentRequest = true;
   });
   const attempts = await prepare(page, "test@example.com");
   await page.getByRole("button", { name: "Show password" }).click();
@@ -68,7 +68,101 @@ test("login waits 1500ms, masks the password and ignores duplicate submissions",
   await expect(forgot).toHaveAttribute("href", "/forgot-password");
   await expect(page).toHaveURL("/login");
   expect((await attempts()).starts).toBe(1);
-  expect(requests).toEqual([]);
+  expect(sentRequest).toBe(false);
+  await expect(page.locator("#email")).toHaveValue("test@example.com");
+  await expect(secret).toHaveValue("");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(secret).toHaveValue("");
+  await secret.press("Enter");
+  await expect(secret).toHaveAccessibleDescription("Password is required.");
+  expect((await attempts()).starts).toBe(1);
+});
+
+for (const action of ["click", "Enter"]) {
+  test(`login remasks a revealed password on invalid ${action} submission`, async ({
+    page,
+  }) => {
+    const attempts = await prepare(page, "person@");
+    const secret = page.locator("#password");
+    await page.getByRole("button", { name: "Show password" }).click();
+    await expect(secret).toHaveAttribute("type", "text");
+    await expect(secret).toHaveAttribute("spellcheck", "false");
+    await expect(secret).toHaveAttribute("autocorrect", "off");
+    await expect(secret).toHaveAttribute("autocapitalize", "none");
+    await expect(secret).toHaveAttribute("autocomplete", "current-password");
+    if (action === "Enter") await secret.press("Enter");
+    else await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.locator("#email")).toBeFocused();
+    await expect(secret).toHaveAttribute("type", "password");
+    await expect(secret).toHaveValue(password);
+    expect((await attempts()).starts).toBe(0);
+  });
+}
+
+test("login recovers from a rejected preview and waits for a manual retry", async ({
+  page,
+}) => {
+  const attempts = await prepare(page, "test@example.com");
+  await page.evaluate(() => {
+    window.addEventListener(
+      "mmm:login-preview",
+      (event) => {
+        event.preventDefault();
+        (event as CustomEvent).detail.reject(new Error("Simulated failure"));
+      },
+      { once: true },
+    );
+  });
+  const submit = page.getByRole("button", { name: "Log in" });
+  await submit.click();
+  const banner = page.locator("form").getByRole("alert");
+  await expect(banner).toHaveText(
+    "We couldn’t complete the login preview. Please try again.",
+  );
+  await expect(banner).toBeFocused();
+  await expect(submit).toBeEnabled();
+  await expect(page.locator("#email")).toHaveValue("test@example.com");
+  await expect(page.locator("#password")).toHaveValue(password);
+  await page.clock.runFor(30_000);
+  expect((await attempts()).starts).toBe(1);
+  await submit.click();
+  await expect(page.getByRole("status")).toHaveText("Logging in...");
+  await page.clock.runFor(1500);
+  await expect(page.getByRole("status")).toHaveText(complete);
+  await expect(banner).toHaveCount(0);
+});
+
+test("login keeps fictional credentials out of requests, URLs, logs and browser storage", async ({
+  page,
+}) => {
+  const markers = ["previewmail47319", "previewpass58207"];
+  const containsMarker = (value: string) =>
+    markers.some((marker) => value.includes(marker));
+  let exposed = false;
+  page.on("console", (msg) => {
+    exposed ||= containsMarker(msg.text());
+  });
+  page.on("framenavigated", (frame) => {
+    exposed ||= containsMarker(frame.url());
+  });
+  page.on("request", (req) => {
+    exposed ||=
+      containsMarker(req.url()) || containsMarker(req.postData() ?? "");
+  });
+  await page.goto("/login");
+  await page.locator("#email").fill(markers[0] + "@example.com");
+  await page.locator("#password").fill(markers[1]);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toHaveText(complete);
+  const stored = await page.evaluate((keys) => {
+    const data = JSON.stringify([localStorage, sessionStorage, location.href]);
+    return keys.some((key) => data.includes(key));
+  }, markers);
+  expect(stored).toBe(false);
+  expect(containsMarker(JSON.stringify(await page.context().cookies()))).toBe(
+    false,
+  );
+  expect(exposed).toBe(false);
 });
 
 test("login rejects the preview address, allows manual correction and never retries automatically", async ({
