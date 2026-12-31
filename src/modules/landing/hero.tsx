@@ -25,7 +25,9 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
             family from one shared workspace.
           </p>
           <div className="flex flex-col gap-3 pt-2 sm:flex-row lg:max-xl:[&_a]:px-3">
-            {!signedIn && (
+            {signedIn ? (
+              <ActionLink href="/onboarding">Plan your wedding</ActionLink>
+            ) : (
               <ActionLink href="/register">Create your wedding</ActionLink>
             )}
             <ActionLink variant="outline" href="#how-it-works">

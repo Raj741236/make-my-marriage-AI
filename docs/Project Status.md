@@ -18,7 +18,9 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 2.3.3E** — The [authentication regression and security review](testing/Authentication%20Test%20Report.md) is complete for development. All 295 Playwright cases passed across the full run and focused reruns. All 44 offline and Atlas tests passed.
 
-**Next step** — Review the login cooldown after a reset and the two development dependency findings. Wedding onboarding remains pending. Before production, address sender authentication, durable delivery and shared rate limits.
+**Phase 3.2** — Signed-in users can select **Plan your wedding** on the homepage to open `/onboarding`. The two-step form and summary are a frontend preview. Refreshing the page clears the draft. No wedding or membership is saved.
+
+**Next step** — Phase 3.3 covers wedding data models and APIs. Membership routing, dashboard, photo uploads and invitations remain pending. The earlier authentication review follow-ups remain open.
 
 ## Milestone history
 
@@ -197,3 +199,9 @@ Verified on 2026-12-31 using headed Chrome, Firefox and WebKit, isolated Atlas t
 - The first run passed 292/295. Updated the three affected registration checks to require an initial credential version of zero. Added matching generic response and cache checks for known and unknown recovery addresses. After correcting a response read timeout, the final focused run passed 5/5.
 - All 41 offline tests and three Atlas integrations passed, along with lint, type checking, formatting and the production build. No application behavior or dependencies changed. No additional SES mail was sent.
 - The production dependency audit was clean. The full audit reported two moderate development findings. The [review](testing/Authentication%20Test%20Report.md) records the login cooldown after reset, delivery limitations and production prerequisites.
+
+### 21. Wedding onboarding preview — Phases 3.1 and 3.2
+
+2026-12-31 — Reviewed eight Stitch designs and built the welcome screen, joining instructions, couple and wedding forms and editable preview journey. The form supports a suggested title, Indian locations, IST and six traditions. The Stitch photo URLs required Google sign-in, so the screens reuse local wedding images.
+
+Focused headed Chrome testing passed at 360px and 1440px, covering the signed-out redirect, signed-in entry, validation, custom title preservation, Back navigation and summary. TypeScript and focused lint passed.
