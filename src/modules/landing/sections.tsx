@@ -179,7 +179,7 @@ function Cards({
     </div>
   );
 }
-export function Sections() {
+export function Sections({ signedIn }: { signedIn: boolean }) {
   return (
     <>
       <section className="bg-muted py-14 md:py-section">
@@ -260,20 +260,22 @@ export function Sections() {
           </div>
         </Container>
       </section>
-      <section className="py-14 md:py-section text-center bg-tertiary text-tertiary-foreground">
-        <Container className="max-w-4xl space-y-6">
-          <h2 className="type-headline-lg">
-            Focus on the celebration. We’ll help you organize the rest.
-          </h2>
-          <p className="type-body-lg text-background">
-            Start planning your wedding together with one shared workspace for
-            every detail.
-          </p>
-          <ActionLink variant="inverse" href="/register">
-            Create your wedding
-          </ActionLink>
-        </Container>
-      </section>
+      {!signedIn && (
+        <section className="py-14 md:py-section text-center bg-tertiary text-tertiary-foreground">
+          <Container className="max-w-4xl space-y-6">
+            <h2 className="type-headline-lg">
+              Focus on the celebration. We’ll help you organize the rest.
+            </h2>
+            <p className="type-body-lg text-background">
+              Start planning your wedding together with one shared workspace for
+              every detail.
+            </p>
+            <ActionLink variant="inverse" href="/register">
+              Create your wedding
+            </ActionLink>
+          </Container>
+        </section>
+      )}
     </>
   );
 }

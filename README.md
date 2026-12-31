@@ -17,18 +17,11 @@ Open [localhost:3000](http://localhost:3000) or the URL printed by Next.js. Chec
 
 The public landing page runs without database credentials. At `/register`, successful submission creates an account in `mmm_dev` during development. Use fictional details and a unique test password. The draft acknowledgement and password confirmation stay in the browser. After registration, return to the homepage.
 
-### Login preview
+### Login and logout
 
-Visit `/login` with fictional details. The form validates on blur and submission. Enter any nonempty test password and try these addresses.
+Register a fictional account, then open `/login` and sign in with the same credentials. The homepage shows your name and **Log out**. Reload to check persistence. Signing in from another browser replaces the old session. On narrow screens, open the navigation menu to sign out. Password recovery remains a placeholder.
 
-| Email                                       | Result after 1.5 seconds                                                 |
-| ------------------------------------------- | ------------------------------------------------------------------------ |
-| `invalid@example.com` (case-insensitive)    | An incorrect credentials alert appears. Edit either field to dismiss it. |
-| `test@example.com` or another valid address | A message confirms that the preview finished. You remain signed out.     |
-
-The [login preview](docs/features/Login.md) uses only the normalized email in the browser. It sends no credentials and creates no session. Every submission masks the password. Completion clears it and keeps the email. Errors preserve both fields for manual retry. While waiting, the form blocks repeat submissions and disables the password recovery link. Leaving the page cancels the simulation. Recovery still opens a placeholder page.
-
-If disabling the form leaves focus on the page body, the result receives focus and scrolls into view as needed. If you tab to another link during the wait, that link keeps focus and scrolls back into view if the result pushes it offscreen.
+See the [login guide](docs/features/Login.md) for cookies, session expiry, login limits and API requests. Production database access remains disabled by design. Use `npm run dev` with `mmm_dev` for local use.
 
 ## Registration API
 
@@ -54,9 +47,10 @@ Use `X-Request-Id` for troubleshooting. Errors include the same `requestId` and 
 
 ### Local checks and Postman
 
-- `npm run test:auth` runs the login schema, user model, registration client and API tests offline.
+- `npm run test:auth` runs the authentication schema, user model, client and API checks offline.
+- `npm run test:login:atlas` tests session replacement, expiry, logout and throttling with temporary records in `mmm_test`.
 - `npm run test:registration:atlas` uses the dedicated test credentials in `.env.test.local`. It exercises the route over loopback HTTP and removes its synthetic accounts. It never needs a running Next.js server.
-- Import [Registration.postman_collection.json](docs/postman/Registration.postman_collection.json) into Postman and run the collection once in order with a fresh development server. The default `baseUrl` is `http://localhost:3000`. This creates **one synthetic account in mmm_dev** and intentionally reaches the hourly limit. Use only a local development URL without a trailing slash.
+- Import [Registration.postman_collection.json](docs/postman/Registration.postman_collection.json) into Postman and run the collection once in order with a fresh development server. The default `baseUrl` is `http://localhost:3000`. This creates **one synthetic account in mmm_dev** and intentionally reaches the registration limit. Keep cookies enabled so the final requests can log in, read the session and log out. Use only a local development URL without a trailing slash.
 
 ### Browser tests
 
@@ -67,9 +61,9 @@ Install dependencies with `npm ci`, have Google Chrome installed and run `npx pl
 - `npm run test:e2e:db` runs the Chrome tests that write to `mmm_test`. To watch just these tests with slowed actions, use `npm run test:e2e:headed -- registration-database.spec.ts registration.spec.ts`.
 - `npm run test:e2e:responsive` checks login and registration layouts from 320px through 1920px, including breakpoint boundaries, 200% text size and desktop-only photograph requests. Empty-form screenshots under `test-results/` last until the next run.
 - `npm run test:e2e:responsive -- --headed --grep login` replays the five login states across 13 standard viewports and six enlarged layouts in Chrome, Firefox and WebKit. Text enlargement doubles the root font size. A separate Chrome test changes page zoom to 200% in a disposable profile and verifies both CSS viewport width and device pixel ratio. It uses Chrome's appearance settings and needs a desktop window wide enough to show the split layout at 100%.
-- `npm run test:e2e:a11y` checks login and registration keyboard journeys, visible focus, reduced motion, validation feedback and selected axe rules. Login scans cover the default form, field errors, loading, rejected credentials and completed preview at 375px and 1280px. Registration scans cover the initial, invalid, server-error and success states.
-- `npm run test:e2e:a11y -- --headed login-responsive.spec.ts --grep "accessibility|keyboard|respects Tab|live region|WCAG"` includes the short-screen result visibility and focus preservation regressions. The isolated Playwright server exposes a credential-free preview event so the pending scan can pause one attempt without changing browser timers. A DOM observer checks status updates independently of spoken output.
-- `npm run test:e2e:browsers` checks the login preview, registration validation, reduced motion, recovery, home navigation and FAQ interactions without database credentials. Use `npm run test:e2e:browsers -- --headed --grep login` for the login checks alone.
+- `npm run test:e2e:a11y` checks login and registration keyboard journeys, visible focus, reduced motion, validation feedback and selected axe rules. Login scans cover the default form, field errors, loading, rejected credentials and service outages at 375px and 1280px. Registration scans cover the initial, invalid, server-error and success states.
+- `npm run test:e2e:a11y -- --headed login-responsive.spec.ts --grep "accessibility|keyboard|respects Tab|live region|WCAG"` includes the short-screen result visibility and focus preservation regressions. Playwright holds the login response for the pending scan. A DOM observer checks status updates independently of spoken output.
+- `npm run test:e2e:browsers` checks mocked login requests, registration validation, reduced motion, recovery, home navigation and FAQ interactions without database credentials. Use `npm run test:e2e:browsers -- --headed --grep login` for the login checks alone.
 - `npm run test:e2e:headed` opens Chrome, Firefox and WebKit in sequence. Use `npm run test:e2e -- --headed` for a replay at normal speed.
 - `npm run test:e2e` runs the same checks in the background.
 - `npm run test:e2e:ui` opens Playwright's interactive test runner.
@@ -78,7 +72,7 @@ Append `-- --headed` to any focused suite to watch it, or add `--project=firefox
 
 Playwright starts a separate Next.js development server on `http://127.0.0.1:3127`. Leave this port free. Each run copies the application into the ignored `.next-e2e/` workspace with its own `next-env.d.ts` and build output. Restart the runner after application edits to refresh the copy. The launcher sets `MMM_E2E=1` and clears inherited database settings. Do not add this flag to your usual development environment.
 
-The database tests verify the response fields against the saved record, normalized email, timestamps and Argon2id hash. One test drops a successful response after the write, retries with different email casing and then registers a different address. The suite uses all five attempts on its isolated server. Restart the test runner before repeating live tests in UI mode.
+The Enter registration test continues through real login, refresh, a second browser session, mobile logout and desktop login and logout. The database tests verify the response fields against the saved record, normalized email, timestamps and Argon2id hash. One test drops a successful response after the write, retries with different email casing and then registers a different address. The suite uses all five attempts on its isolated server. Restart the test runner before repeating live tests in UI mode.
 
 Let the run finish so each test can drain pending requests, delete only its synthetic records and verify cleanup. Browser-only tests intercept requests. Use `npm run test:registration:atlas` separately for concurrent writes and server-side throttling.
 
@@ -135,6 +129,8 @@ Use npm and keep `package-lock.json` in sync with the pinned dependencies. ESLin
 - [Project status](docs/Project%20Status.md)
 - [Registration guide](docs/features/Registration.md)
 - [Registration test report](docs/testing/Registration%20Test%20Report.md)
+- [Login and session guide](docs/features/Login.md)
+- [Login test report](docs/testing/Login%20Test%20Report.md)
 - [Product requirements](docs/Product%20Requirements%20Document.md)
 - [System architecture](docs/System%20Design%20Architecture.md)
 - [Database design](docs/Database%20Design.md)

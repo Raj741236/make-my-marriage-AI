@@ -1,3 +1,4 @@
+import { mockLogin } from "./helpers/mock-login";
 import { test, expect } from "@playwright/test";
 import { checkLayout } from "./helpers/viewports";
 import { scan } from "./helpers/accessibility";
@@ -38,9 +39,11 @@ for (const [width, height] of [
   });
 }
 
-test("login preview supports keyboard use without submitting credentials", async ({
+test("login submits once by keyboard and keeps recovery links usable", async ({
   page,
 }) => {
+  const mock = await mockLogin(page, 401);
+  mock.release();
   const posts: string[] = [];
   page.on("request", (request) => {
     if (request.method() === "POST") posts.push(request.url());
@@ -69,8 +72,12 @@ test("login preview supports keyboard use without submitting credentials", async
   const login = page.getByRole("button", { name: "Log in" });
   await expect(login).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("status")).toContainText("preview");
-  expect(posts).toEqual([]);
+  await expect(page.locator("form").getByRole("alert")).toContainText(
+    "Incorrect email",
+  );
+  expect(posts.map((url) => new URL(url).pathname)).toEqual([
+    "/api/v1/auth/login",
+  ]);
   await forgot.click();
   await expect(page).toHaveURL("/forgot-password");
   await page.getByRole("link", { name: "Back to log in" }).click();

@@ -12,7 +12,7 @@ import { Container } from "@/components/layout/container";
 import { ActionLink } from "@/components/ui/action-link";
 import { dashboard, events, vendors } from "./sample";
 
-export function Hero() {
+export function Hero({ signedIn }: { signedIn: boolean }) {
   return (
     <section className="overflow-hidden pt-12 pb-16 md:pt-20 md:pb-28">
       <Container className="grid items-center gap-12 lg:grid-cols-12">
@@ -25,7 +25,9 @@ export function Hero() {
             family from one shared workspace.
           </p>
           <div className="flex flex-col gap-3 pt-2 sm:flex-row lg:max-xl:[&_a]:px-3">
-            <ActionLink href="/register">Create your wedding</ActionLink>
+            {!signedIn && (
+              <ActionLink href="/register">Create your wedding</ActionLink>
+            )}
             <ActionLink variant="outline" href="#how-it-works">
               Explore how it works
             </ActionLink>

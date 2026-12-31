@@ -4,7 +4,8 @@ export async function apiResponse(
   request: Request,
   route: string,
   successStatus: 200 | 201 | 202 | 204,
-  action: () => Promise<unknown>,
+  action: (headers: Headers) => Promise<unknown>,
+  allowedMethod = "POST",
 ) {
   const start = performance.now();
   const requestId = crypto.randomUUID();
@@ -15,7 +16,7 @@ export async function apiResponse(
   let response: Response;
   let diagnostic;
   try {
-    const data = await action();
+    const data = await action(headers);
     const init = { status: successStatus, headers };
     response =
       successStatus === 204
@@ -30,7 +31,7 @@ export async function apiResponse(
       category: failure.category ?? (status === 500 ? "UNEXPECTED" : undefined),
     };
     if (retryAfter) headers.set("Retry-After", String(retryAfter));
-    if (status === 405) headers.set("Allow", "POST");
+    if (status === 405) headers.set("Allow", allowedMethod);
     response = Response.json(
       { success: false, error: { code, message, details }, requestId },
       { status, headers },

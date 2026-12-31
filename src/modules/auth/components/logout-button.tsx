@@ -1,0 +1,91 @@
+"use client";
+import { useState, useEffect } from "react";
+
+async function refreshIfChanged(csrfToken?: string) {
+  const response = await fetch("/api/v1/auth/session", {
+    cache: "no-store",
+    mode: "same-origin",
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+  });
+  if (response.status === 401) return !!csrfToken;
+  if (!response.ok) return false;
+  const current = (await response.json())?.data?.csrfToken;
+  return (
+    typeof current === "string" && current.length > 0 && current !== csrfToken
+  );
+}
+
+export function LogoutButton({ csrfToken }: { csrfToken: string }) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(false);
+  async function logout() {
+    if (pending) return;
+    setPending(true);
+    setError(false);
+    try {
+      const response = await fetch("/api/v1/auth/logout", {
+        method: "POST",
+        mode: "same-origin",
+        redirect: "error",
+        headers: { "X-MMM-Request": "1", "X-CSRF-Token": csrfToken },
+        signal: AbortSignal.timeout(20000),
+      });
+      // A different tab may have signed in. Refresh the account before asking
+      // the user to retry, without automatically logging out the new session.
+      if (
+        response.status === 204 ||
+        response.status === 401 ||
+        (response.status === 403 && (await refreshIfChanged(csrfToken)))
+      ) {
+        window.location.replace("/");
+        return;
+      }
+      throw new Error();
+    } catch {
+      setError(true);
+      setPending(false);
+    }
+  }
+  return (
+    <div>
+      {/* Keep focus inside the mobile menu while the request is pending. */}
+      <button
+        type="button"
+        className="nav-link cursor-pointer py-2 aria-disabled:cursor-wait"
+        aria-disabled={pending}
+        onClick={logout}
+      >
+        {pending ? "Logging out…" : "Log out"}
+      </button>
+      {error && (
+        <p role="alert" className="text-destructive type-body-sm">
+          Logout failed. Try again.
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Refresh a restored or background tab when another device replaced its session.
+export function SessionRefresh({ csrfToken }: { csrfToken?: string }) {
+  useEffect(() => {
+    async function refresh() {
+      try {
+        if (await refreshIfChanged(csrfToken)) window.location.reload();
+      } catch {
+        /* A temporary outage does not imply logout. */
+      }
+    }
+    function restored(event: PageTransitionEvent) {
+      if (event.persisted) void refresh();
+    }
+    window.addEventListener("focus", refresh);
+    window.addEventListener("pageshow", restored);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("pageshow", restored);
+    };
+  }, [csrfToken]);
+  return null;
+}

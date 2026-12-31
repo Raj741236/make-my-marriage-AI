@@ -3,10 +3,17 @@ import Link from "next/link";
 import { getImageProps } from "next/image";
 import { ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/branding/logo";
+import { redirect } from "next/navigation";
+import { pageSession } from "@/modules/auth/page-session";
 
 export const metadata = { robots: { index: false } };
 
-export default function AuthLayout({ children }: { children: ReactNode }) {
+export default async function AuthLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  if (await pageSession()) redirect("/");
   const {
     props: { srcSet, sizes },
   } = getImageProps({

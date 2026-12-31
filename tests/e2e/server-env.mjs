@@ -24,7 +24,6 @@ if (!browserOnly && existsSync(".env.test.local")) {
   process.env.MONGODB_URI = testUri();
 }
 process.env.MMM_E2E = "1";
-process.env.NEXT_PUBLIC_MMM_E2E = "1";
 process.env.NODE_ENV = "development";
 // Next writes next-env.d.ts in the project root, regardless of distDir.
 const root = resolve(".next-e2e");

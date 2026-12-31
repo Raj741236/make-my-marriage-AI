@@ -94,6 +94,11 @@ export const test = base.extend<{
         try {
           await registration.drain();
         } finally {
+          const ids = await users.distinct("_id", filter);
+          if (ids.length)
+            await db
+              .collection("sessions")
+              .deleteMany({ userId: { $in: ids } });
           await users.deleteMany(filter);
           expect(await users.countDocuments(filter)).toBe(0);
         }

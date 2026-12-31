@@ -15,7 +15,7 @@ export function createRateLimit(
   capacity = 10000,
 ) {
   const buckets = new Map<string, { count: number; expires: number }>();
-  return (key: string, now = Date.now()) => {
+  function consume(key: string, now = Date.now()) {
     // Fixed windows expire in insertion order.
     for (const [id, bucket] of buckets) {
       if (bucket.expires > now) break;
@@ -37,5 +37,17 @@ export function createRateLimit(
     throw new ApiError("RATE_LIMIT_EXCEEDED", {
       retryAfter: Math.max(1, Math.ceil((expires - now) / 1000)),
     });
-  };
+  }
+  // Reserve an attempt before asynchronous verification so parallel requests count.
+  return Object.assign(consume, {
+    reset: (key: string) => buckets.delete(key),
+    reserve(key: string) {
+      consume(key);
+      const bucket = buckets.get(key)!;
+      return () => {
+        if (buckets.get(key) === bucket && --bucket.count === 0)
+          buckets.delete(key);
+      };
+    },
+  });
 }

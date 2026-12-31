@@ -1,15 +1,14 @@
 const errors = {
   BAD_REQUEST: [400, "Send a valid JSON request."],
   FORBIDDEN: [403, "Request origin or required headers are invalid."],
-  METHOD_NOT_ALLOWED: [405, "Use POST to register."],
+  METHOD_NOT_ALLOWED: [405, "Method not allowed."],
+  INVALID_CREDENTIALS: [401, "Incorrect email or password. Please try again."],
+  SESSION_EXPIRED: [401, "Please log in again."],
   EMAIL_ALREADY_REGISTERED: [409, "An account with this email already exists."],
   PAYLOAD_TOO_LARGE: [413, "Request body exceeds the allowed size."],
   UNSUPPORTED_MEDIA_TYPE: [415, "Send application/json."],
-  VALIDATION_ERROR: [422, "Please provide valid registration details."],
-  RATE_LIMIT_EXCEEDED: [
-    429,
-    "Too many registration attempts. Try again later.",
-  ],
+  VALIDATION_ERROR: [422, "Please check your details."],
+  RATE_LIMIT_EXCEEDED: [429, "Too many attempts. Try again later."],
   INTERNAL_SERVER_ERROR: [500, "Something went wrong. Please try again."],
   DATABASE_UNAVAILABLE: [503, "The database is temporarily unavailable."],
 } as const;

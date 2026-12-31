@@ -1,3 +1,4 @@
+import { mockLogin } from "./helpers/mock-login";
 import { test, expect, type Locator } from "@playwright/test";
 
 async function checkFocus(control: Locator) {
@@ -110,13 +111,16 @@ test("keyboard navigation reveals an enlarged focus outline beyond the scroll ma
   await checkFocus(password);
 });
 
-test("keyboard-only login corrects invalid credentials and continues to registration", async ({
+test("keyboard-only login corrects invalid credentials and redirects home", async ({
   page,
 }) => {
   await page.goto("/login");
   const email = page.locator("#email");
   const password = page.locator("#password");
   await expect(email).toBeEnabled();
+  const mock = await mockLogin(page, 401, 200);
+  mock.release();
+  mock.release(1);
   for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
   await expect(email).toBeFocused();
   await page.keyboard.press("Enter");
@@ -135,12 +139,9 @@ test("keyboard-only login corrects invalid credentials and continues to registra
   await page.keyboard.type("test@example.com");
   await expect(banner).toHaveCount(0);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("status")).toContainText(
-    "Login preview completed",
-  );
-  await checkFocus(page.getByRole("status"));
-  await page.keyboard.press("Tab");
-  await checkFocus(page.getByRole("link", { name: "Create an account" }));
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL("/register");
+  await expect(page).toHaveURL("/");
+  expect(mock.calls.map((c) => c.email)).toEqual([
+    "invalid@example.com",
+    "test@example.com",
+  ]);
 });

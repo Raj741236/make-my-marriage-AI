@@ -1,3 +1,4 @@
+import { mockLogin, unavailable } from "./mock-login";
 import { expect, type Page } from "@playwright/test";
 import { checkLayout } from "./viewports";
 
@@ -7,10 +8,7 @@ export async function checkLoginStates(page: Page) {
   const password = page.locator("#password");
   const alerts = page.locator("form").getByRole("alert");
   const status = page.getByRole("status");
-  const start = Date.now();
-  await expect(email).toBeEnabled();
-  await page.clock.install({ time: start });
-  await page.clock.pauseAt(start + 60_000);
+  const mock = await mockLogin(page, 401, 503);
   await checkLayout(page);
   const header = page.locator("main header");
   const logo = header.getByRole("link", { name: "Make My Marriage" });
@@ -40,7 +38,7 @@ export async function checkLoginStates(page: Page) {
   await expect(submit).toHaveText("Logging in...");
   await expect(submit).toBeDisabled();
   await checkLayout(page);
-  await page.clock.runFor(1500);
+  mock.release();
   await expect(alerts).toContainText("Incorrect email or password");
   await expect(alerts).toBeFocused();
   await expect(alerts).toBeInViewport({ ratio: 0.95 });
@@ -48,9 +46,10 @@ export async function checkLoginStates(page: Page) {
   await email.fill("corrected@example.com");
   await submit.click();
   await expect(submit).toBeDisabled();
-  await page.clock.runFor(1500);
-  await expect(status).toContainText("Login preview completed");
-  await expect(status).toBeFocused();
-  await expect(status).toBeInViewport({ ratio: 0.95 });
+  mock.release(1);
+  await expect(alerts).toHaveText(unavailable);
+  await expect(alerts).toBeFocused();
+  await expect(alerts).toBeInViewport({ ratio: 0.95 });
+  await expect(status).toBeEmpty();
   await checkLayout(page);
 }

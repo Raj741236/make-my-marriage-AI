@@ -1,6 +1,7 @@
 import { setTimeout as pause } from "node:timers/promises";
 import { expect } from "@playwright/test";
 import { test } from "./helpers/test-accounts";
+import { checkAuthentication } from "./helpers/authentication";
 import {
   fillRegistration,
   successHeading,
@@ -34,6 +35,7 @@ for (const method of ["double click", "Enter"]) {
       } else {
         await page.reload();
         await expect(button).toBeEnabled();
+        await checkAuthentication(page, email, password);
       }
       expect(registration.requests).toEqual(["POST"]);
     },

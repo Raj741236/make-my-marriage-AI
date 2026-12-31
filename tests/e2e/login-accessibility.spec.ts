@@ -1,3 +1,4 @@
+import { mockLogin } from "./helpers/mock-login";
 import { test, expect } from "@playwright/test";
 import { scan } from "./helpers/accessibility";
 
@@ -25,41 +26,30 @@ for (const width of [375, 1280]) {
     await scan(page, "validation errors");
     await email.fill("invalid@example.com");
     await password.fill("Example password");
-    // Pause this attempt without changing the clock used by axe or the page.
-    const release = await page.evaluateHandle(() => {
-      let finish: (() => void) | undefined;
-      window.addEventListener(
-        "mmm:login-preview",
-        (event) => {
-          event.preventDefault();
-          finish = (event as CustomEvent).detail.finish;
-        },
-        { once: true },
-      );
-      return () => {
-        if (!finish) throw new Error("Login preview did not start");
-        finish();
-      };
-    });
+    const mock = await mockLogin(page, 401, 503);
     await submit.click();
     await expect(status).toHaveText("Logging in...");
     await expect(form).toHaveAttribute("aria-busy", "true");
     await scan(page, "pending");
     await expect(form).toHaveAttribute("aria-busy", "true");
-    await release.evaluate((resume) => resume());
+    mock.release();
     await expect(form.getByRole("alert")).toBeFocused();
     await scan(page, "invalid credentials");
     await email.fill("test@example.com");
     await submit.click();
     await expect(status).toHaveText("Logging in...");
-    await expect(status).toContainText("Login preview completed");
-    await scan(page, "completed preview");
+    mock.release(1);
+    await expect(form.getByRole("alert")).toContainText(
+      "temporarily unavailable",
+    );
+    await scan(page, "service unavailable");
   });
 }
 
 test("login live region updates once per valid attempt and clears stale messages", async ({
   page,
 }) => {
+  const mock = await mockLogin(page, 401, 503);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/login");
   const submit = page.getByRole("button", { name: "Log in" });
@@ -102,6 +92,7 @@ test("login live region updates once per valid attempt and clears stale messages
   await submit.click();
   const busy = page.getByRole("button", { name: "Logging in..." });
   await expect(busy.locator("svg")).toHaveCSS("animation-name", "none");
+  mock.release();
   await expect(form.getByRole("alert")).toHaveText(
     "Incorrect email or password. Please try again.",
   );
@@ -110,11 +101,14 @@ test("login live region updates once per valid attempt and clears stale messages
   await email.fill("test@example.com");
   await expect(form.getByRole("alert")).toHaveCount(0);
   await submit.click();
-  await expect(status).toContainText("Login preview completed");
+  await expect(status).toHaveText("Logging in...");
+  mock.release(1);
+  await expect(form.getByRole("alert")).toContainText(
+    "temporarily unavailable",
+  );
   expect(await messages.jsonValue()).toEqual([
     "Logging in...",
     "Logging in...",
-    "Login preview completed. Authentication is not connected yet.",
   ]);
   await email.clear();
   await expect(status).toBeEmpty();

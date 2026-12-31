@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "Make My Marriage — Registration API",
-    "description": "Run in order once against a fresh local development server. Creates one synthetic account in mmm_dev. No production credentials. The last request intentionally triggers the hourly limit. Set baseUrl to the local origin without a trailing slash.",
+    "name": "Make My Marriage — Registration and login",
+    "description": "Run in order against a fresh local development server with cookies enabled. Creates one synthetic account in mmm_dev, reaches the registration limit, logs in and logs out. Use a fresh cookie jar.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -371,6 +371,164 @@
           "mode": "raw",
           "raw": "{\n  \"name\": \"Sample Planner\",\n  \"email\": \"{{registrationEmail}}\",\n  \"password\": \"{{registrationPassword}}\"\n}"
         }
+      }
+    },
+    {
+      "name": "200 — Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json().data;",
+              "pm.test(\"Session context\", () => { pm.expect(data.user.name).to.equal(\"Sample Planner\"); pm.expect(data.membership).to.equal(null); pm.expect(data.csrfToken).to.be.a(\"string\"); pm.expect(data.session).to.have.keys(\"absoluteExpiresAt\"); });",
+              "pm.variables.set(\"sessionCsrf\", data.csrfToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{registrationEmail}}\",\n  \"password\": \"{{registrationPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "200 — Read session",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const data = pm.response.json().data;",
+              "pm.test(\"Session context\", () => { pm.expect(data.user.name).to.equal(\"Sample Planner\"); pm.expect(data.membership).to.equal(null); pm.expect(data.csrfToken).to.be.a(\"string\"); pm.expect(data.session).to.have.keys(\"absoluteExpiresAt\"); });",
+              "pm.variables.set(\"sessionCsrf\", data.csrfToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/session"
+      }
+    },
+    {
+      "name": "403 — Logout without CSRF header",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/logout"
+      }
+    },
+    {
+      "name": "204 — Logout",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{sessionCsrf}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/logout"
+      }
+    },
+    {
+      "name": "401 — Session after logout",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/session"
       }
     }
   ]

@@ -7,11 +7,11 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
-import { previewLogin } from "../services/login-preview";
+import { submitLogin } from "../api/login";
 import { emailLengthError } from "../schemas/account-fields";
 import {
   loginSchema,
-  passwordRequiredError,
+  passwordLengthError,
   type LoginFields,
 } from "../schemas/login";
 
@@ -33,15 +33,12 @@ function revealFocus(target: Element) {
 }
 
 export function LoginForm() {
-  const [state, setState] = useState<
-    "idle" | "pending" | "invalid" | "error" | "complete"
-  >("idle");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
   const [visible, setVisible] = useState(false);
   const attempt = useRef<AbortController | null>(null);
   const fields = useRef<HTMLFieldSetElement>(null);
   const banner = useRef<HTMLParagraphElement>(null);
-  const completion = useRef<HTMLParagraphElement>(null);
-  const pending = state === "pending";
   const {
     register,
     resetField,
@@ -73,8 +70,8 @@ export function LoginForm() {
     };
   }, []);
   useEffect(() => {
-    if (state === "idle" || state === "pending") return;
-    const result = state === "complete" ? completion.current : banner.current;
+    if (!error || pending) return;
+    const result = banner.current;
     if (!result) return;
 
     // Preserve navigation during the wait, even when the result shifts the link.
@@ -87,7 +84,7 @@ export function LoginForm() {
     const target = navigated ? active : result;
     if (!navigated) result.focus({ preventScroll: true });
     revealFocus(target);
-  }, [state]);
+  }, [error, pending]);
 
   return (
     <>
@@ -97,34 +94,43 @@ export function LoginForm() {
         className="mt-8"
         aria-busy={pending}
         onChange={() => {
-          if (!pending) setState("idle");
+          if (!pending) setError("");
         }}
         onSubmit={async (event) => {
           event.preventDefault();
           // Lock before async validation, but announce progress only after it passes.
-          if (attempt.current) return;
+          if (attempt.current || pending) return;
           setVisible(false);
+          setError("");
           const controller = new AbortController();
           attempt.current = controller;
           try {
-            await handleSubmit(
-              async ({ email }) => {
-                if (controller.signal.aborted) return;
-                setState("pending");
-                const result = await previewLogin(email, controller.signal);
-                if (result === "complete") resetField("password");
-                if (result !== "cancelled") setState(result);
-              },
-              () => setState("idle"),
-            )(event);
+            await handleSubmit(async (values) => {
+              if (controller.signal.aborted) return;
+              setPending(true);
+              const message = await submitLogin(values, controller.signal);
+              if (controller.signal.aborted) return;
+              if (message) {
+                setError(message);
+                setPending(false);
+                return;
+              }
+              resetField("password");
+              window.location.replace("/");
+            })(event);
           } catch {
-            if (!controller.signal.aborted) setState("error");
+            if (!controller.signal.aborted) {
+              setPending(false);
+              setError(
+                "We couldn’t confirm login. Check your connection and try again.",
+              );
+            }
           } finally {
             attempt.current = null;
           }
         }}
       >
-        {(state === "invalid" || state === "error") && (
+        {error && (
           <p
             ref={banner}
             role="alert"
@@ -136,9 +142,7 @@ export function LoginForm() {
               aria-hidden="true"
               className="mt-0.5 shrink-0"
             />
-            {state === "invalid"
-              ? "Incorrect email or password. Please try again."
-              : "We couldn’t complete the login preview. Please try again."}
+            {error}
           </p>
         )}
         {/* Keep native submission disabled until React can handle the preview. */}
@@ -171,7 +175,7 @@ export function LoginForm() {
               required
               {...register("password")}
               error={errors.password?.message}
-              reserveErrorFor={passwordRequiredError}
+              reserveErrorFor={passwordLengthError}
             />
             <div className="flex justify-end type-body-sm">
               {pending ? (
@@ -207,18 +211,8 @@ export function LoginForm() {
           </div>
         </fieldset>
       </form>
-      <p
-        ref={completion}
-        role="status"
-        tabIndex={state === "complete" ? -1 : undefined}
-        className="scroll-m-2 type-body-sm text-primary text-center"
-      >
-        {pending && <span className="sr-only">Logging in...</span>}
-        {state === "complete" && (
-          <span className="mt-3 block">
-            Login preview completed. Authentication is not connected yet.
-          </span>
-        )}
+      <p role="status" className="sr-only">
+        {pending ? "Logging in..." : ""}
       </p>
       <p className="mt-7 text-center type-body-sm text-muted-foreground">
         New to Make My Marriage?{" "}

@@ -8,9 +8,9 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 2.1 complete for development and testing** — The [registration guide](features/Registration.md) and [test report](testing/Registration%20Test%20Report.md) cover the implementation, verification and launch prerequisites. Physical devices, Safari and spoken screen reader feedback remain unverified. Draft legal copy, consent handling, abuse protection and production configuration remain open.
 
-**Phase 2.2 in progress** — The [login preview](../README.md#login-preview) validates inputs and simulates a 1.5-second wait. Use `invalid@example.com` to try the invalid credentials alert and correct the address to retry. The preview sends no credentials. Password recovery is a placeholder. Authentication and database-backed sessions are pending.
+**Phase 2.2.4** — [Login and logout](features/Login.md) use real credentials and database-backed sessions in development and testing. The homepage shows the signed-in name and logout action. A new login replaces the previous session. Password recovery is a placeholder.
 
-**Next step** — The [login frontend](features/Login.md) is complete for preview testing. Next, implement the login API and session handling. Windows Narrator confirmed errors and completion. Spoken loading remains unverified.
+**Next step** — Plan password recovery. Production database access is intentionally disabled. Wedding onboarding and workspace access remain pending.
 
 ## Milestone history
 
@@ -139,3 +139,11 @@ Verified on 2026-12-30.
 
 - Every submission masks the password. Preview completion clears it, and failure preserves entries for manual retry. Shared password inputs disable spellchecking, autocorrection and capitalization.
 - All 284 headed checks, 30 offline tests and one Atlas integration test passed. The [test report](testing/Login%20Test%20Report.md) records coverage and manual limits. Real login, sessions and password recovery remain pending.
+
+### 15. Login and authentication — Phase 2.2.4 complete for development and testing
+
+Verified on 2026-12-30.
+
+- Replaced the simulation with login, session and logout endpoints. Argon2id verification, request limits, session-bound CSRF protection, digest-only session storage and expiry checks are in place. The homepage supports desktop and mobile logout.
+- The [test report](testing/Login%20Test%20Report.md) covers 35 offline checks, two Atlas integration tests, 284 headed checks and the focused reruns. One intermittent WebKit focus outline failure could not be reproduced in four subsequent runs.
+- The registration Postman collection now includes login through logout. The [login guide](features/Login.md) records local cookie settings, session behavior, process-local limits and deployment prerequisites.
