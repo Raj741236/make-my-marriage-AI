@@ -18,7 +18,7 @@
     "test:e2e:db": "playwright test registration.spec.ts registration-database.spec.ts",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:ui": "playwright test --ui",
-    "test:auth": "node --test tests/user.model.test.mjs tests/register.api.test.mjs tests/register.client.test.mjs tests/login.validation.test.mjs tests/login.api.test.mjs",
+    "test:auth": "node --test tests/user.model.test.mjs tests/register.api.test.mjs tests/register.client.test.mjs tests/login.validation.test.mjs tests/login.api.test.mjs tests/email.test.mjs",
     "test:login:atlas": "node --test tests/login.atlas.mjs",
     "test:registration:atlas": "node --test tests/register.atlas.mjs",
     "dev": "next dev",
@@ -31,6 +31,9 @@
     "check": "npm run lint && npm run typecheck && npm run build"
   },
   "dependencies": {
+    "@aws-sdk/client-sesv2": "3.1200.0",
+    "@aws-sdk/client-sts": "3.1200.0",
+    "@aws-sdk/credential-providers": "3.1200.0",
     "@hookform/resolvers": "7.0.37",
     "argon2": "0.45.3",
     "class-variance-authority": "0.7.1",

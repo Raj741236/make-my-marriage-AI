@@ -5,7 +5,7 @@ import { recoveryModel } from "../models/recovery-token.model.ts";
 import { sessionModel } from "../models/session.model.ts";
 import { changePassword } from "./credentials.ts";
 import { ApiError } from "../../../lib/api/errors.ts";
-import { sendRecoveryMail } from "../../../lib/email/delivery.ts";
+import type { SendRecoveryMail } from "../../../lib/email/delivery.ts";
 
 function digest(token: string) {
   return createHash("sha256").update(token).digest("hex");
@@ -19,7 +19,11 @@ function active(token: string) {
   };
 }
 
-export async function issueRecovery(db: Connection, email: string) {
+export async function issueRecovery(
+  db: Connection,
+  email: string,
+  sendRecoveryMail: SendRecoveryMail,
+) {
   const user = await getUserModel(db)
     .findOne({ normalizedEmail: email })
     .select("email");

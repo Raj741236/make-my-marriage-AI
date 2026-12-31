@@ -4,7 +4,7 @@ import { ApiError } from "../../lib/api/errors.ts";
 import { apiResponse } from "../../lib/api/response.ts";
 import { checkFirstParty, readJson } from "../../lib/api/request.ts";
 import { clientKey, createRateLimit } from "../../lib/api/rate-limit.ts";
-import { checkMailbox, sendRecoveryMail } from "../../lib/email/delivery.ts";
+import { prepareRecoveryMail } from "../../lib/email/delivery.ts";
 import { forgotSchema, linkSchema, resetSchema } from "./schemas/recovery.ts";
 import {
   issueRecovery,
@@ -46,13 +46,11 @@ async function requestLink(body: unknown) {
     const releaseEmail = byEmail.reserve(email);
     try {
       const db = await database();
-      try {
-        await checkMailbox();
-      } catch {
+      const send = await prepareRecoveryMail().catch(() => {
         throw new ApiError("MAIL_UNAVAILABLE");
-      }
+      });
       // Keep both the account lookup and delivery outside the public response.
-      schedule(() => issueRecovery(db, email));
+      schedule(() => issueRecovery(db, email, send));
       return {
         message: "If an account exists, we’ll send a password reset link.",
       };
@@ -92,7 +90,10 @@ export function recoveryHandler(action: Action) {
           reset.data.token,
           reset.data.newPassword,
         );
-        schedule(() => sendRecoveryMail(email));
+        schedule(async () => {
+          const send = await prepareRecoveryMail();
+          await send(email);
+        });
       },
     );
 }

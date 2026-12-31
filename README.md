@@ -30,6 +30,8 @@ Register a fictional account, then open `/login` and sign in with the same crede
 
 The defaults in `.env.example` work on port 3000. For another port set both `APP_URL` and `APP_ORIGINS` to the local origin without a trailing slash. Keep the inbox private and use fictional data. See the [recovery guide](docs/features/Recovery.md) for API behavior and limits.
 
+For real development email, follow the [Amazon SES sandbox setup](docs/features/Recovery.md#amazon-ses-sandbox). Mailpit remains the default and Playwright always uses it. The offline `npm run test:auth` suite mocks AWS.
+
 See the [login guide](docs/features/Login.md) for cookies, session expiry, login limits and API requests. Production database access remains disabled by design. Use `npm run dev` with `mmm_dev` for local use.
 
 ## Registration API

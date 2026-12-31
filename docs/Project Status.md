@@ -12,9 +12,9 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 2.3.2** — [Password recovery](features/Recovery.md) works in development and testing. Visitors can request a link, read it in local Mailpit, reset their password and sign in again.
 
-**Phase 2.3.3B** — The Mumbai SES sandbox and local AWS role profile are ready for integration. The application still sends recovery emails only to Mailpit.
+**Phase 2.3.3C** — Password recovery supports Mailpit and opt-in [Amazon SES sandbox delivery](features/Recovery.md#amazon-ses-sandbox). Local delivery defaults to Mailpit and browser tests enforce it. The SDK successfully assumed the restricted role.
 
-**Next step** — Integrate SES in Phase 2.3.3C with explicit profile selection for local SES use. Keep automated tests on Mailpit. Live application delivery, the broader authentication review, production configuration and wedding onboarding remain pending.
+**Next step** — In Phase 2.3.3D verify the reset link and password change notification in a verified Gmail inbox through the app. The broader authentication review, production configuration and wedding onboarding remain pending.
 
 ## Milestone history
 
@@ -168,3 +168,12 @@ Verified on 2026-12-31.
 - Confirmed the verified sender and an existing Gmail test delivery in the Mumbai sandbox. Only the project mailbox is currently verified.
 - Attached the existing sender policy to the development role. The local AWS CLI profile `mmm-ses-dev` uses the browser-authenticated `mmm-admin` profile and assumes the role for up to one hour. Fresh role authentication succeeded after the old access key was deactivated.
 - STS confirmed role assumption. IAM simulation allowed `ses:SendEmail` for the configured Mumbai identity and denied the alternative sender, region and administrative actions tested. Sending a real recovery email through the role remains pending.
+
+### 18. Amazon SES application integration — Phase 2.3.3C
+
+Verified on 2026-12-31.
+
+- Shared text and HTML templates now support local Mailpit and SES in Mumbai. The SES provider verifies the temporary sender role before use and never falls back to another provider.
+- Both local provider checks passed. SES requires the STS account and the role ARN to match the configured AWS account. Live STS checks accepted the intended identity and rejected a mismatched account.
+- All 41 offline tests and 11 headed recovery suite checks passed. Coverage includes cross-account rejection, mocked SES rejection and throttling, failed-delivery token revocation in Atlas, and a Mailpit recovery journey. Lint, type checking and the production build passed.
+- No application email was sent through SES during this phase. Gmail delivery remains unverified. Background email still has no durable retry queue.

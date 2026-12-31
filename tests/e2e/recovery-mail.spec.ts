@@ -1,4 +1,5 @@
 import {
+  issueRecovery,
   resetPassword,
   checkLink,
 } from "../../src/modules/auth/services/password-recovery";
@@ -163,13 +164,23 @@ test("expired, rolled back and concurrent resets respect single use", async () =
       password: randomUUID(),
     });
     const model = await recoveryModel(db);
+    let failedToken: string | undefined;
+    await expect(
+      issueRecovery(db, email, async (_, token) => {
+        failedToken = token;
+        throw Error("Simulated delivery rejection");
+      }),
+    ).rejects.toThrow("Simulated delivery rejection");
+    if (!failedToken) throw Error("No recovery link generated");
+    await expect(checkLink(db, failedToken)).rejects.toMatchObject({
+      code: "RESET_LINK_UNAVAILABLE",
+    });
     const token = randomBytes(32).toString("base64url");
     const tokenDigest = createHash("sha256").update(token).digest("hex");
-    await model.create({
-      userId: user.id,
-      tokenDigest,
-      expiresAt: new Date(Date.now() - 1000),
-    });
+    await model.replaceOne(
+      { userId: user.id },
+      { userId: user.id, tokenDigest, expiresAt: new Date(Date.now() - 1000) },
+    );
     await expect(checkLink(db, token)).rejects.toMatchObject({
       code: "RESET_LINK_UNAVAILABLE",
     });
