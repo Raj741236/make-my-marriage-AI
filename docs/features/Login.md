@@ -1,5 +1,7 @@
 # Login and authentication
 
+See the [authentication regression and security review](../testing/Authentication%20Test%20Report.md) for current coverage and known limitations.
+
 Phase 2.2.4 runs against MongoDB Atlas for development and testing. Use a fictional account with a unique test password. The former browser simulation and its special email address have been removed.
 
 ## Try it locally

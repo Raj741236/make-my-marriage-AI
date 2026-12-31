@@ -65,7 +65,7 @@ Use `X-Request-Id` for troubleshooting. Errors include the same `requestId` and 
 
 ### Browser tests
 
-Install dependencies with `npm ci`, have Google Chrome installed and run `npx playwright install firefox webkit` for the additional browser engines. Only the account creation tests require Atlas access and the dedicated `mmm_test_user` connection to `mmm_test` in `.env.test.local`. Run these from the repository root.
+Install dependencies with `npm ci`, have Google Chrome installed and run `npx playwright install firefox webkit` for the additional browser engines. Run commands from the repository root. The full suite needs Mailpit and a dedicated `mmm_test_user` connection to `mmm_test` in `.env.test.local` for live registration, session and recovery tests.
 
 - `npm run test:e2e:validation` runs browser checks without reading database credentials or connecting to Atlas.
 - `npm run test:e2e:errors` simulates HTTP and network failures without Atlas. Playwright advances browser time to check the 20-second timeout, the four-second retry delay and a 30-second window without automatic retries.
@@ -142,6 +142,7 @@ Use npm and keep `package-lock.json` in sync with the pinned dependencies. ESLin
 - [Registration test report](docs/testing/Registration%20Test%20Report.md)
 - [Login and session guide](docs/features/Login.md)
 - [Login test report](docs/testing/Login%20Test%20Report.md)
+- [Authentication regression and security review](docs/testing/Authentication%20Test%20Report.md)
 - [Product requirements](docs/Product%20Requirements%20Document.md)
 - [System architecture](docs/System%20Design%20Architecture.md)
 - [Database design](docs/Database%20Design.md)

@@ -68,11 +68,31 @@ test("Mailpit resets a real account once and invalidates the old session", async
     ).toBe(200);
     await page.goto("/forgot-password");
     await page.getByLabel("Email address").fill(email.toUpperCase());
-    const response = page.waitForResponse((r) =>
-      r.url().endsWith(api + "forgot-password"),
+    const expected = {
+      success: true,
+      data: {
+        message: "If an account exists, we’ll send a password reset link.",
+      },
+    };
+    expect(unknown.headers()["cache-control"]).toContain("no-store");
+    expect(await unknown.json()).toEqual(expected);
+    // Capture the real response before the browser discards the unread body.
+    let knownBody: unknown;
+    await page.route(
+      api + "forgot-password",
+      async (route) => {
+        const response = await route.fetch();
+        knownBody = await response.json();
+        await route.fulfill({ response });
+      },
+      { times: 1 },
     );
+    const response = page.waitForResponse(api + "forgot-password");
     await page.getByRole("button", { name: "Send reset link" }).click();
-    expect((await response).status()).toBe(unknown.status());
+    const known = await response;
+    expect(known.status()).toBe(unknown.status());
+    expect(known.headers()["cache-control"]).toContain("no-store");
+    expect(knownBody).toEqual(expected);
     await expect(page.getByText(email, { exact: true })).toBeVisible();
     const limited = await request.post(api + "forgot-password", {
       headers,

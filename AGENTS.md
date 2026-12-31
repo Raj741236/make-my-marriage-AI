@@ -1,5 +1,11 @@
 # Make My Marriage
 
+## Learning project
+
+- Prioritize clear explanations, simple implementations and small working features. Defer production infrastructure and scaling work unless requested. Keep basic safeguards for credentials, user data and external services.
+- Run the smallest relevant checks for each change. Reuse existing tests and add coverage only for important behavior or a specific regression. Reserve full suites and cross-browser runs for explicit requests or changes with broad impact. Skip application tests for documentation-only edits.
+- Conserve tokens. Read only relevant context, summarize test output and keep progress updates, reports and milestone entries brief. Explain the main concept, what changed and any unresolved issue.
+
 ## Project status workflow
 
 - Read [Project Status](docs/Project%20Status.md) before planning or implementing a feature. Check the relevant code and design documents for the feature's scope.

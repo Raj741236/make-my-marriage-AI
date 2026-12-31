@@ -1,5 +1,7 @@
 # Password recovery
 
+See the [authentication regression and security review](../testing/Authentication%20Test%20Report.md) for Mailpit coverage, prior Gmail delivery evidence and production prerequisites.
+
 Follow the [local setup](../../README.md#password-recovery-with-mailpit) first. Mailpit is a development inbox. Anyone who can read it can use the links. Use fictional accounts only.
 
 ## Amazon SES sandbox

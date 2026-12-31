@@ -1,12 +1,12 @@
 # Account registration
 
-Phase 2.1 supports development and test accounts. Use fictional details and a unique test password. See [local setup](../../README.md#registration-environment), [test results](../testing/Registration%20Test%20Report.md) and [project status](../Project%20Status.md).
+Phase 2.1 supports development and test accounts. Use fictional details and a unique test password. See [local setup](../../README.md#registration-environment), [registration results](../testing/Registration%20Test%20Report.md), the [authentication regression](../testing/Authentication%20Test%20Report.md) and [project status](../Project%20Status.md).
 
 ## Visitor journey
 
 1. Open `/register` from the homepage. Enter a full name, email and password, confirm the password and acknowledge the draft terms and privacy policy.
 2. Submit the form. Invalid fields receive descriptions and focus moves to the first error. A valid submission disables repeat submission and announces progress while the request is pending.
-3. A confirmed registration displays a success heading and a link home. The visitor remains signed out. No wedding, membership, session or verification email is created. Login is a placeholder.
+3. A confirmed registration displays a success heading and a link home. The visitor remains signed out and can [log in](Login.md). No wedding, membership, session or verification email is created.
 
 ## How the request moves through the app
 

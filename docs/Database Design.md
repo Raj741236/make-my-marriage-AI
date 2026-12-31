@@ -224,6 +224,7 @@ Collection: `users`. Store registered user accounts; the account itself is not a
 | `phoneNumber` | String | Optional | Contact number |
 | `profilePhotoMediaId` | ObjectId | Optional | Account-owned profile photo |
 | `passwordChangedAt` | Date | Optional | Last password change |
+| `credentialVersion` | Number | Yes | Starts at zero and increments on password reset. Treat missing legacy values as zero. |
 | `createdAt` | Date | Yes | Creation timestamp |
 | `updatedAt` | Date | Yes | Last modification timestamp |
 
@@ -246,6 +247,7 @@ Collection: `sessions`. Maintain exactly one current registered-user session rec
 | `_id` | ObjectId | Yes | Document identifier |
 | `userId` | ObjectId | Yes | Registered account |
 | `tokenDigest` | String | Yes | Digest of random opaque session token |
+| `credentialVersion` | Number | Yes | Version verified at login. Session access requires a match with the user record. |
 | `lastActivityAt` | Date | Yes | Most recent authenticated activity |
 | `absoluteExpiresAt` | Date | Yes | Login time plus 30 days |
 | `expiresAt` | Date | Yes | Earlier inactivity or absolute deadline |
@@ -295,12 +297,12 @@ Collection: `recovery_tokens`. Single-use password recovery credential.
 | Index | Purpose |
 |---|---|
 | tokenDigest | Unique |
-| userId | Find active account recovery tokens |
+| userId | Unique in the current implementation. Resending replaces the previous record. |
 | expiresAt | TTL, expireAfterSeconds 0 |
 
 **Business rules and implementation notes**
 
-Suggested token validity 15-30 minutes. Reject reused, revoked or expired tokens. A newer request may revoke older unused tokens. Coordinate password update, token consumption and session invalidation transactionally. Job payload references token ID; if queued SES delivery needs plaintext, reveal protected material only to authorized worker, then clear it when no longer needed. No account enumeration.
+The development implementation stores only the digest, replaces it on resend and rejects reused, revoked or expired links after checking a 15-minute deadline. Password update, credential version increment, token consumption and session invalidation share one transaction. The public request response is generic. The optional encrypted token field is reserved for future queued delivery. If required, reference the token ID in the job and restrict access to the authorized worker until delivery.
 
 ### 7.4 weddings
 

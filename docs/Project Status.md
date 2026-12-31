@@ -14,7 +14,11 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 2.3.3C** — Password recovery supports Mailpit and opt-in [Amazon SES sandbox delivery](features/Recovery.md#amazon-ses-sandbox). Local delivery defaults to Mailpit and browser tests enforce it. The SDK successfully assumed the restricted role.
 
-**Next step** — In Phase 2.3.3D verify the reset link and password change notification in a verified Gmail inbox through the app. The broader authentication review, production configuration and wedding onboarding remain pending.
+**Phase 2.3.3D** — All three recovery messages reached the verified Gmail inbox in a headed Chrome test. Gmail displayed a sender verification warning on each message.
+
+**Phase 2.3.3E** — The [authentication regression and security review](testing/Authentication%20Test%20Report.md) is complete for development. All 295 Playwright cases passed across the full run and focused reruns. All 44 offline and Atlas tests passed.
+
+**Next step** — Review the login cooldown after a reset and the two development dependency findings. Wedding onboarding remains pending. Before production, address sender authentication, durable delivery and shared rate limits.
 
 ## Milestone history
 
@@ -177,3 +181,19 @@ Verified on 2026-12-31.
 - Both local provider checks passed. SES requires the STS account and the role ARN to match the configured AWS account. Live STS checks accepted the intended identity and rejected a mismatched account.
 - All 41 offline tests and 11 headed recovery suite checks passed. Coverage includes cross-account rejection, mocked SES rejection and throttling, failed-delivery token revocation in Atlas, and a Mailpit recovery journey. Lint, type checking and the production build passed.
 - No application email was sent through SES during this phase. Gmail delivery remains unverified. Background email still has no durable retry queue.
+
+### 19. Live Gmail recovery test — Phase 2.3.3D
+
+Verified on 2026-12-31 using an isolated development server, a temporary account in `mmm_dev` and one verified mailbox as both sender and recipient.
+
+- Gmail Inbox showed the first link at 4:14 PM IST, the resend at 4:15 PM and the change confirmation at 4:18 PM. All three displayed a warning that Gmail could not verify the sender. The SES rolling counter went from one to three during the observation window. Delivery was verified directly in Gmail.
+- The resend replaced the original link. The latest link worked once, then returned 410. The reset changed the Argon2id hash, incremented the credential version and ended the original session. Both the old password and the old session returned 401. The confirmation email opened login and the new password worked. An unknown address received the generic 202 response.
+- Logged out, removed the temporary user and recovery record, verified zero remaining fixture sessions, and stopped the isolated SES server. The regular development server stayed on Mailpit. Delivery to other mailboxes and production sender authentication remain untested.
+
+### 20. Authentication regression and security review — Phase 2.3.3E
+
+Verified on 2026-12-31 using headed Chrome, Firefox and WebKit, isolated Atlas test accounts and Mailpit.
+
+- The first run passed 292/295. Updated the three affected registration checks to require an initial credential version of zero. Added matching generic response and cache checks for known and unknown recovery addresses. After correcting a response read timeout, the final focused run passed 5/5.
+- All 41 offline tests and three Atlas integrations passed, along with lint, type checking, formatting and the production build. No application behavior or dependencies changed. No additional SES mail was sent.
+- The production dependency audit was clean. The full audit reported two moderate development findings. The [review](testing/Authentication%20Test%20Report.md) records the login cooldown after reset, delivery limitations and production prerequisites.

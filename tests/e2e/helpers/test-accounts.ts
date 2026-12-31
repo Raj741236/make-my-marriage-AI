@@ -50,6 +50,7 @@ export const test = base.extend<{
             "email",
             "normalizedEmail",
             "passwordHash",
+            "credentialVersion",
             "createdAt",
             "updatedAt",
           ].sort(),
@@ -58,6 +59,7 @@ export const test = base.extend<{
         expect(saved.name).toBe("Sample Planner");
         expect(saved.email).toBe(address);
         expect(saved.normalizedEmail).toBe(address);
+        expect(saved.credentialVersion).toBe(0);
         expect(saved.createdAt).toBeInstanceOf(Date);
         expect(saved.updatedAt).toBeInstanceOf(Date);
         expect(saved.updatedAt.getTime()).toBeGreaterThanOrEqual(

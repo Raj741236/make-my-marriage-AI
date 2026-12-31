@@ -295,6 +295,7 @@ Collections: users, sessions, recovery_tokens, media.
 | POST | /auth/logout | U | 204 | Invalidate matching session |
 | GET | /auth/session | U | 200 | Retrieve authenticated context |
 | POST | /auth/forgot-password | P | 202 | Request password reset |
+| POST | /auth/reset-password/validate | P | 204 | Check a link without consuming it. Unavailable links return 410. |
 | POST | /auth/reset-password | P | 204 | Reset password |
 | POST | /auth/change-password | U | 204 | Change password |
 | GET | /auth/profile | U | 200 | Retrieve own profile |
@@ -345,11 +346,12 @@ Set-Cookie returns the credential, not the JSON body. A user without an approved
 | Endpoint | Request body |
 |---|---|
 | /auth/forgot-password | email |
+| /auth/reset-password/validate | token |
 | /auth/reset-password | token, newPassword |
 | /auth/change-password | currentPassword, newPassword |
 | PATCH /auth/profile | name, phoneNumber, profilePhotoMediaId |
 
-Recovery uses a single-use short-lived credential (15-30 minutes recommended), a generic 202 response to avoid confirming account existence, safe queued delivery and transactional consumption. Successful password change or reset invalidates the current registered session. Require fresh login. Profile image upload is in M15; changing registered email and self-service account deletion are deferred.
+Recovery uses a single-use 15-minute credential and a generic 202 response for known and unknown addresses. Development schedules delivery with Next.js `after()`. A 202 confirms acceptance only. Durable queued delivery remains planned. Reset consumes the credential, increments the credential version and invalidates the session in one transaction. Require fresh login. Authenticated password change remains planned and must also invalidate the session. Profile image upload is in M15. Changing registered email and self-service account deletion are deferred.
 
 ### M02 - Wedding workspace management
 
