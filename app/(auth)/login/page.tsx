@@ -1,8 +1,11 @@
+import { redirect } from "next/navigation";
+import { pageSession } from "@/modules/auth/page-session";
 import { LoginForm } from "@/modules/auth/components/login-form";
 
 export const metadata = { title: "Log in | Make My Marriage" };
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  if (await pageSession()) redirect("/");
   return (
     <>
       <h1 className="type-headline-md lg:text-4xl lg:leading-[2.75rem]">

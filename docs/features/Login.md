@@ -8,7 +8,7 @@ Phase 2.2.4 runs against MongoDB Atlas for development and testing. Use a fictio
 2. Register an account. Registration creates the user only. Select **Log in** on the homepage and use the same email and password.
 3. The homepage displays your name. Refresh the page. Opening `/login` or `/register` with an active session returns you to the homepage.
 4. Sign in from a second browser profile. The first session loses access on its next check. Reload or refocus the old tab to refresh the header.
-5. Select **Log out** in the header or mobile menu. You can sign in again. Password recovery remains a placeholder.
+5. Select **Log out** in the header or mobile menu. You can sign in again. See [password recovery](Recovery.md) to reset a forgotten password.
 
 If logout fails, the menu stays open so you can see the error and retry. When another tab has replaced your session, a rejected logout refreshes the page to show the current account. Confirm the account before selecting **Log out** again.
 
@@ -29,6 +29,7 @@ The [login schema](../../src/modules/auth/schemas/login.ts) trims and lowercases
 ## Sessions and limits
 
 - The [session service](../../src/modules/auth/services/session.ts) creates a random 32-byte token. MongoDB stores a SHA-256 digest. Unique indexes on user ID and digest enforce one current session. Login replaces the whole session. Activity and logout match the current digest.
+- Login captures the credential version alongside the verified password hash. Session creation checks it again inside a transaction, and each session read requires a matching version. Password changes increment the version in the same write as the hash. Existing accounts start at zero. Sessions without a version require a fresh login.
 - Seven days of inactivity or 30 days from login ends access, whichever comes first. Checks enforce both deadlines even before MongoDB TTL cleanup. Session reads extend inactivity only up to the absolute deadline.
 - The cookie is host-only, HttpOnly, SameSite=Lax and scoped to the root path. Local HTTP uses `mmm-session`. Production cookie settings use `__Host-mmm-session` and Secure. The CSRF value is derived from the session credential using HMAC and kept out of persistent client storage.
 - Login allows five failed attempts per normalized email per 15-minute window. A successful verification resets that account counter. The separate client limit is 30 requests in 15 minutes. Throttling returns 429 and Retry-After. Counters are bounded and process-local. Without a trusted proxy, requests share the local client limit.

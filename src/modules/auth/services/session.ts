@@ -63,27 +63,40 @@ function context(
 }
 export async function startSession(
   db: Connection,
-  user: { id: string; name: string },
+  user: { id: string; name: string; credentialVersion: number },
 ) {
   const model = await sessionModel(db);
+  const startedAt = new Date();
   const token = randomBytes(32).toString("base64url");
-  const now = new Date();
-  const absoluteExpiresAt = new Date(now.getTime() + lifetime);
+  const absoluteExpiresAt = new Date(startedAt.getTime() + lifetime);
   const record = {
     userId: user.id,
+    credentialVersion: user.credentialVersion,
     tokenDigest: digest(token),
-    createdAt: now,
-    updatedAt: now,
-    lastActivityAt: now,
-    expiresAt: new Date(now.getTime() + idle),
+    createdAt: startedAt,
+    updatedAt: startedAt,
+    lastActivityAt: startedAt,
+    expiresAt: new Date(startedAt.getTime() + idle),
     absoluteExpiresAt,
   };
-  // Replace the entire record, including createdAt, when changing devices.
-  await model.replaceOne({ userId: user.id }, record, {
-    upsert: true,
-    runValidators: true,
+  // A delayed login must not overwrite a newer credential's session.
+  await db.transaction(async (session) => {
+    const current = await getUserModel(db)
+      .findById(user.id)
+      .select("credentialVersion")
+      .session(session);
+    if (!current || current.credentialVersion !== user.credentialVersion)
+      throw new ApiError("INVALID_CREDENTIALS");
+    await model.replaceOne({ userId: user.id }, record, {
+      session,
+      upsert: true,
+      runValidators: true,
+    });
   });
-  return { token, data: context(token, user, absoluteExpiresAt) };
+  return {
+    token,
+    data: context(token, { id: user.id, name: user.name }, absoluteExpiresAt),
+  };
 }
 export function validToken(token: string | undefined): token is string {
   return !!token && /^[A-Za-z0-9_-]{43}$/.test(token);
@@ -101,12 +114,10 @@ export async function currentSession(db: Connection, token: string) {
   if (!record) return null;
   const user = await getUserModel(db)
     .findById(record.userId)
-    .select("name passwordChangedAt")
+    .select("name credentialVersion")
     .lean();
-  if (
-    !user ||
-    (user.passwordChangedAt && user.passwordChangedAt >= record.createdAt)
-  )
+  // Legacy accounts start at version zero. Unversioned sessions fail closed.
+  if (!user || (user.credentialVersion ?? 0) !== record.credentialVersion)
     return null;
   const now = new Date();
   const expiresAt = new Date(

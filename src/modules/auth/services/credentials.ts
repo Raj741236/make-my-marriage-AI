@@ -54,7 +54,13 @@ export async function verifyCredentials(
     dummyHash,
   ]);
   const valid = await verify(user?.passwordHash ?? fallback, password);
-  return user && valid ? { id: user._id.toString(), name: user.name } : null;
+  if (!user || !valid) return null;
+  // Capture the version from the same document as the verified hash.
+  return {
+    id: user._id.toString(),
+    name: user.name,
+    credentialVersion: user.credentialVersion,
+  };
 }
 
 // The caller must authorize the password change before invoking this operation.
@@ -66,5 +72,6 @@ export async function changePassword(
     registerSchema.shape.password.parse(password),
   );
   user.passwordChangedAt = new Date();
+  user.$inc("credentialVersion", 1);
   await user.save();
 }

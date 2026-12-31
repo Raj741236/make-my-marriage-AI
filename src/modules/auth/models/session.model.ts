@@ -8,6 +8,7 @@ import {
 const schema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, required: true, unique: true },
+    credentialVersion: { type: Number, required: true, min: 0 },
     tokenDigest: { type: String, required: true, unique: true, select: false },
     lastActivityAt: { type: Date, required: true },
     absoluteExpiresAt: { type: Date, required: true },

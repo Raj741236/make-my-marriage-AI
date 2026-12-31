@@ -165,6 +165,8 @@ test("registration and password change persist only library-generated credential
   await changePassword(user, next);
   const changes = update.mock.calls[0].arguments[1].$set;
   assert(changes.passwordChangedAt instanceof Date);
+  assert.equal(record.credentialVersion, 0);
+  assert.equal(update.mock.calls[0].arguments[1].$inc.credentialVersion, 1);
   assert(await verify(changes.passwordHash, next));
   assert(!("passwordHash" in user.toJSON()));
 });

@@ -7,6 +7,8 @@
     "node": "24.x"
   },
   "scripts": {
+    "mailpit": "node scripts/mailpit.mjs",
+    "test:e2e:recovery": "playwright test recovery.spec.ts recovery-mail.spec.ts",
     "test:e2e": "playwright test",
     "test:e2e:responsive": "playwright test registration-responsive.spec.ts login-responsive.spec.ts login-zoom.spec.ts",
     "test:e2e:a11y": "playwright test registration-accessibility.spec.ts login-accessibility.spec.ts login-keyboard.spec.ts",
@@ -36,6 +38,7 @@
     "lucide-react": "1.96.0",
     "mongoose": "9.13.7",
     "next": "16.5.3",
+    "nodemailer": "11.4.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "7.94.0",
@@ -47,6 +50,7 @@
     "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "24.19.5",
+    "@types/nodemailer": "8.0.2",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",

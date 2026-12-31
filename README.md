@@ -19,7 +19,16 @@ The public landing page runs without database credentials. At `/register`, succe
 
 ### Login and logout
 
-Register a fictional account, then open `/login` and sign in with the same credentials. The homepage shows your name and **Log out**. Reload to check persistence. Signing in from another browser replaces the old session. On narrow screens, open the navigation menu to sign out. Password recovery remains a placeholder.
+Register a fictional account, then open `/login` and sign in with the same credentials. The homepage shows your name and **Log out**. Reload to check persistence. Signing in from another browser replaces the old session. On narrow screens, open the navigation menu to sign out. Select **Forgot password?** to recover the account.
+
+## Password recovery with Mailpit
+
+1. Install [Mailpit](https://github.com/axllent/mailpit/releases/tag/v1.35.1) on PATH or extract the Windows x64 executable to `.tools/mailpit/mailpit.exe`. The binary is ignored by Git.
+2. Run `npm run mailpit` once and leave it running. The launcher binds SMTP to `127.0.0.1:1025` and the [local inbox](http://127.0.0.1:8025) to loopback. It clears inherited Mailpit configuration and sets a one-hour retention limit.
+3. In another terminal run `npm run dev` with your development database. Open [Forgot password](http://localhost:3000/forgot-password), enter a fictional registered address and open the latest email in Mailpit. Use the link within 15 minutes. A successful reset signs the account out and sends a confirmation to the same inbox.
+4. With Mailpit running and dedicated test credentials in `.env.test.local`, use `npm run test:e2e:recovery -- --headed`. The full browser suite also requires Mailpit.
+
+The defaults in `.env.example` work on port 3000. For another port set both `APP_URL` and `APP_ORIGINS` to the local origin without a trailing slash. Keep the inbox private and use fictional data. See the [recovery guide](docs/features/Recovery.md) for API behavior and limits.
 
 See the [login guide](docs/features/Login.md) for cookies, session expiry, login limits and API requests. Production database access remains disabled by design. Use `npm run dev` with `mmm_dev` for local use.
 

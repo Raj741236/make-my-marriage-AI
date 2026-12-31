@@ -26,6 +26,7 @@ function isEncodedHash(value: string) {
 // credential lookups also need redaction when converted to plain objects.
 function redactCredentials(_doc: unknown, result: Record<string, unknown>) {
   delete result.passwordHash;
+  delete result.credentialVersion;
 }
 
 const userSchema = new Schema(
@@ -62,6 +63,7 @@ const userSchema = new Schema(
     phoneNumber: { type: String, trim: true },
     profilePhotoMediaId: Schema.Types.ObjectId,
     passwordChangedAt: Date,
+    credentialVersion: { type: Number, required: true, default: 0, min: 0 },
   },
   {
     collection: "users",

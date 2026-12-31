@@ -8,9 +8,13 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 2.1 complete for development and testing** — The [registration guide](features/Registration.md) and [test report](testing/Registration%20Test%20Report.md) cover the implementation, verification and launch prerequisites. Physical devices, Safari and spoken screen reader feedback remain unverified. Draft legal copy, consent handling, abuse protection and production configuration remain open.
 
-**Phase 2.2.4** — [Login and logout](features/Login.md) use real credentials and database-backed sessions in development and testing. The homepage shows the signed-in name and logout action. A new login replaces the previous session. Password recovery is a placeholder.
+**Phase 2.2.4** — [Login and logout](features/Login.md) use real credentials and database-backed sessions in development and testing. The homepage shows the signed-in name and logout action. A new login replaces the previous session.
 
-**Next step** — Plan password recovery. Production database access is intentionally disabled. Wedding onboarding and workspace access remain pending.
+**Phase 2.3.2** — [Password recovery](features/Recovery.md) works in development and testing. Visitors can request a link, read it in local Mailpit, reset their password and sign in again.
+
+**Phase 2.3.3B** — The Mumbai SES sandbox and local AWS role profile are ready for integration. The application still sends recovery emails only to Mailpit.
+
+**Next step** — Integrate SES in Phase 2.3.3C with explicit profile selection for local SES use. Keep automated tests on Mailpit. Live application delivery, the broader authentication review, production configuration and wedding onboarding remain pending.
 
 ## Milestone history
 
@@ -147,3 +151,20 @@ Verified on 2026-12-30.
 - Replaced the simulation with login, session and logout endpoints. Argon2id verification, request limits, session-bound CSRF protection, digest-only session storage and expiry checks are in place. The homepage supports desktop and mobile logout.
 - The [test report](testing/Login%20Test%20Report.md) covers 35 offline checks, two Atlas integration tests, 284 headed checks and the focused reruns. One intermittent WebKit focus outline failure could not be reproduced in four subsequent runs.
 - The registration Postman collection now includes login through logout. The [login guide](features/Login.md) records local cookie settings, session behavior, process-local limits and deployment prerequisites.
+
+### 16. Password recovery and Mailpit — Phase 2.3.2 complete for development and testing
+
+Verified on 2026-12-31.
+
+- Added the request, resend, validation, reset and completion screens. Mailpit captures reset links and password change notifications locally. The [setup guide](../README.md#password-recovery-with-mailpit) explains how to run it.
+- Only the latest link works, once, for 15 minutes. A MongoDB transaction consumes the token, updates the credential and removes the account's sessions together. Delivery runs after the response and has no durable retry queue.
+- Follow-up checks passed for concurrent login during reset and for both password fields staying masked through submission and service failure. Sessions now require the credential version verified at login. Older unversioned sessions require a fresh login.
+- All 11 recovery checks passed, including the Chrome and Mailpit flow, Atlas expiry, rollback and concurrent reset checks, and browser scenarios with axe scans across Chrome, Firefox and WebKit. All 15 targeted login navigation checks, 35 offline auth tests, the Atlas login regression, lint, type checking, formatting and production build passed. The full application suite remains pending.
+
+### 17. SES sandbox and local AWS authentication — Phases 2.3.3A and 2.3.3B
+
+Verified on 2026-12-31.
+
+- Confirmed the verified sender and an existing Gmail test delivery in the Mumbai sandbox. Only the project mailbox is currently verified.
+- Attached the existing sender policy to the development role. The local AWS CLI profile `mmm-ses-dev` uses the browser-authenticated `mmm-admin` profile and assumes the role for up to one hour. Fresh role authentication succeeded after the old access key was deactivated.
+- STS confirmed role assumption. IAM simulation allowed `ses:SendEmail` for the configured Mumbai identity and denied the alternative sender, region and administrative actions tested. Sending a real recovery email through the role remains pending.

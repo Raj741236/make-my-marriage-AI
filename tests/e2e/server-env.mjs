@@ -24,6 +24,10 @@ if (!browserOnly && existsSync(".env.test.local")) {
   process.env.MONGODB_URI = testUri();
 }
 process.env.MMM_E2E = "1";
+process.env.APP_URL = "http://127.0.0.1:3127";
+process.env.EMAIL_PROVIDER = "mailpit";
+process.env.SMTP_HOST = "127.0.0.1";
+process.env.SMTP_PORT = "1025";
 process.env.NODE_ENV = "development";
 // Next writes next-env.d.ts in the project root, regardless of distDir.
 const root = resolve(".next-e2e");

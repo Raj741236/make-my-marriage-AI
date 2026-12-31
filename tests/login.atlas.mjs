@@ -1,15 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import mongoose from "mongoose";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { testUri } from "./e2e/database.ts";
 import { connectDatabase } from "../src/lib/db.ts";
-import { registerUser } from "../src/modules/auth/services/credentials.ts";
+import { sessionModel } from "../src/modules/auth/models/session.model.ts";
+import { recoveryModel } from "../src/modules/auth/models/recovery-token.model.ts";
+import { resetPassword } from "../src/modules/auth/services/password-recovery.ts";
+import {
+  registerUser,
+  verifyCredentials,
+} from "../src/modules/auth/services/credentials.ts";
 import {
   createLoginHandler,
   session,
   logout,
 } from "../src/modules/auth/login-api.ts";
-import { sessionCookie } from "../src/modules/auth/services/session.ts";
+import {
+  sessionCookie,
+  startSession,
+  currentSession,
+} from "../src/modules/auth/services/session.ts";
 
 test("Atlas login, rate limits, concurrent replacement, expiry and logout", async (t) => {
   process.env.NODE_ENV = "test";
@@ -62,6 +73,7 @@ test("Atlas login, rate limits, concurrent replacement, expiry and logout", asyn
     const data = (await first.json()).data;
     const record = await sessions.findOne(key);
     assert.equal(data.membership, null);
+    assert.deepEqual(Object.keys(data.user).sort(), ["id", "name"]);
     assert.equal(data.user.id, user._id.toString());
     assert.ok(!JSON.stringify(record).includes(token));
     assert.equal(record.tokenDigest.length, 64);
@@ -120,5 +132,69 @@ test("Atlas login, rate limits, concurrent replacement, expiry and logout", asyn
     await users.deleteMany(filter);
     assert.equal(await users.countDocuments(filter), 0);
     assert.equal(await sessions.countDocuments({ userId: { $in: ids } }), 0);
+  }
+});
+
+test("login verifying the old hash during a reset cannot establish a session after commit", async (t) => {
+  const db = await mongoose
+    .createConnection(testUri(), { serverSelectionTimeoutMS: 10000 })
+    .asPromise();
+  t.after(() => db.close());
+  assert.equal(db.name, "mmm_test");
+  const email = randomUUID() + "@example.com";
+  const password = randomUUID();
+  const next = randomUUID();
+  const users = db.collection("users");
+  const sessions = db.collection("sessions");
+  try {
+    const user = await registerUser(db, {
+      name: "Concurrent reset",
+      email,
+      password,
+    });
+    const userId = new mongoose.Types.ObjectId(user.id);
+    // Simulate an account created before credential versions were introduced.
+    await users.updateOne(
+      { _id: userId },
+      { $unset: { credentialVersion: "" } },
+    );
+    const token = randomBytes(32).toString("base64url");
+    const recovery = await recoveryModel(db);
+    await recovery.create({
+      userId,
+      tokenDigest: createHash("sha256").update(token).digest("hex"),
+      expiresAt: new Date(Date.now() + 60000),
+    });
+    const model = await sessionModel(db);
+    const remove = model.deleteMany.bind(model);
+    let verified;
+    // The password write has occurred inside the transaction but is still invisible
+    // to an independent login. Resume that login only after the reset commits.
+    t.mock.method(model, "deleteMany", async (...args) => {
+      verified = await verifyCredentials(db, email, password);
+      return remove(...args);
+    });
+    await resetPassword(db, token, next);
+    assert.equal(verified.credentialVersion, 0);
+    assert.equal((await users.findOne({ _id: userId })).credentialVersion, 1);
+    const fresh = await verifyCredentials(db, email, next);
+    const active = await startSession(db, fresh);
+    await assert.rejects(startSession(db, verified), {
+      code: "INVALID_CREDENTIALS",
+    });
+    assert.ok(await currentSession(db, active.token));
+    // Even a late session write with a newer timestamp must fail on the next read.
+    await sessions.updateOne(
+      { userId },
+      { $set: { credentialVersion: 0, createdAt: new Date() } },
+    );
+    assert.equal(await currentSession(db, active.token), null);
+    await sessions.updateOne({ userId }, { $unset: { credentialVersion: "" } });
+    assert.equal(await currentSession(db, active.token), null);
+  } finally {
+    const ids = await users.distinct("_id", { normalizedEmail: email });
+    await sessions.deleteMany({ userId: { $in: ids } });
+    await db.collection("recovery_tokens").deleteMany({ userId: { $in: ids } });
+    await users.deleteMany({ normalizedEmail: email });
   }
 });
