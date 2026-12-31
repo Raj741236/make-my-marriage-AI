@@ -1,4 +1,6 @@
 const errors = {
+  WEDDING_NOT_FOUND: [404, "No wedding was found for this account."],
+  WEDDING_ALREADY_EXISTS: [409, "This account already belongs to a wedding."],
   RESET_LINK_UNAVAILABLE: [410, "Request a new password reset link."],
   MAIL_UNAVAILABLE: [503, "Email delivery is temporarily unavailable."],
   BAD_REQUEST: [400, "Send a valid JSON request."],

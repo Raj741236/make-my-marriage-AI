@@ -51,7 +51,7 @@ const name = z
   .trim()
   .min(1, "Enter a name.")
   .max(100, "Use at most 100 characters.");
-export const weddingSchema = z.object({
+export const weddingSchema = z.strictObject({
   brideName: name,
   groomName: name,
   title: z
@@ -60,7 +60,7 @@ export const weddingSchema = z.object({
     .min(1, "Enter a wedding title.")
     .max(220, "Use at most 220 characters."),
   weddingDate: z.iso.date("Choose a valid wedding date."),
-  location: z.object({
+  location: z.strictObject({
     country: z.literal("India"),
     state: z
       .string()

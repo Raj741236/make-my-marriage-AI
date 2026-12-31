@@ -355,6 +355,12 @@ Recovery uses a single-use 15-minute credential and a generic 202 response for k
 
 ### M02 - Wedding workspace management
 
+**Phase 3.3 implementation** — GET and POST are available at `/api/v1/wedding`. Both use the current session. GET resolves the wedding from the user's membership and returns 404 if unassigned. POST requires a first-party origin, `X-MMM-Request: 1`, the session's `X-CSRF-Token` and JSON up to 8 KiB. Unexpected fields or invalid details return 422. An existing membership returns 409, including concurrent duplicate submissions. The India-first form uses `Asia/Kolkata`. The remaining operations below are planned.
+
+Normal GET access is limited to active, completed and unexpired archived weddings. Restricted or unknown states and archives without a valid future deadline return 404 for both roles. Pending-deletion recovery requires a separate admin operation. Unsupported route methods return 405 before authentication with `Allow: GET, POST` and a request ID.
+
+Run `npm run test:wedding:atlas` with the dedicated `mmm_test` configuration in `.env.test.local`. The test calls the route handlers directly, creates temporary accounts and removes their records afterward.
+
 Collections: weddings, memberships, member_invites, website_settings.
 
 | Method | Endpoint | Access | Success | Purpose |
