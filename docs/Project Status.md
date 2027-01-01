@@ -32,7 +32,9 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 4.3** — Wedding creators can queue partner email through the API and check the current delivery attempt. The acceptance page and team screens remain pending. Live Gmail invitation delivery is unverified.
 
-**Next step** — Phase 4.4 covers family member invitations and invitation management. Phase 5 covers ceremonies and events. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
+**Phase 4.4** — Both admins can invite family managers, list and filter invitations, resend eligible links and cancel unclaimed invitations through the API. Live family email delivery remains unverified.
+
+**Next step** — Phase 4.5 covers invitation acceptance and authentication integration. Phase 5 covers ceremonies and events. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
 
 ## Milestone history
 
@@ -245,3 +247,7 @@ The first greeting now follows confirmed creation, including recovery from a los
 ### 27. Partner invitation API and email — Phase 4.3
 
 2027-01-01 — Added the partner invite endpoint, delivery status lookup, branded email and [Postman collection](postman/PartnerInvitation.postman_collection.json). A failed send cancels only its own invitation version. Interrupted attempts can be replaced after five minutes. Seven Atlas checks with mocked SMTP and eight email tests passed, as did focused lint and TypeScript. Background delivery uses Next.js without a durable queue.
+
+### 28. Family invitations and management — Phase 4.4
+
+2027-01-01 — Added family email, admin invitation lists, version-checked resend and cancellation, and a [Postman collection](postman/FamilyInvitations.postman_collection.json). Eleven Atlas checks with simulated SMTP and eight email checks passed, along with focused lint and TypeScript. No real emails were sent.

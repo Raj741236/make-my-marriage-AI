@@ -9,7 +9,7 @@ function escapeHtml(value: string) {
     .replaceAll("'", "&#39;");
 }
 
-export function partnerMessage(
+export function invitationMessage(
   origin: string,
   from: string,
   to: string,
@@ -18,15 +18,34 @@ export function partnerMessage(
     inviterName,
     title,
     token,
-  }: { inviteeName: string; inviterName: string; title: string; token: string },
+    intendedRole,
+  }: {
+    inviteeName: string;
+    inviterName: string;
+    title: string;
+    token: string;
+    intendedRole: "admin" | "manager";
+  },
 ): EmailMessage {
   const link = origin + "/invite#token=" + encodeURIComponent(token);
-  const subject = "You’re invited to plan your wedding together!";
+  const family = intendedRole === "manager";
+  const subject = family
+    ? "You’re invited to join the wedding team!"
+    : "You’re invited to plan your wedding together!";
+  const heading = family
+    ? "Help plan a beautiful wedding!"
+    : "Plan your wedding together!";
+  const action = family ? "View invitation" : "Accept invitation";
   const greeting = "Hi " + inviteeName + ",";
-  const message =
-    inviterName + " has invited you to join " + title + " as an admin.";
-  const details =
-    "You’ll be able to manage wedding details, invite family members and plan your celebration together.";
+  const message = family
+    ? inviterName +
+      " has invited you to help plan " +
+      title +
+      " as a family manager."
+    : inviterName + " has invited you to join " + title + " as an admin.";
+  const details = family
+    ? "Accept your invitation, then wait for a wedding admin to approve your request before you can access the workspace."
+    : "You’ll be able to manage wedding details, invite family members and plan your celebration together.";
   const advice =
     "This single-use link expires in 7 days. Sign in or create an account with the email address that received this invitation.";
   const footer =
@@ -40,15 +59,15 @@ export function partnerMessage(
       greeting,
       message,
       details,
-      "Accept invitation: " + link,
+      action + ": " + link,
       advice,
       footer,
     ].join("\n\n"),
     html: `<div style="background:#fcf9f4;padding:32px;font:16px/1.5 Arial,sans-serif;color:#1c1c19">
 <div style="max-width:520px;margin:auto"><strong style="color:#722f37">Make My Marriage</strong>
-<h1 style="color:#561922;font-size:26px">Plan your wedding together!</h1>
+<h1 style="color:#561922;font-size:26px">${heading}</h1>
 <p>${escapeHtml(greeting)}</p><p>${escapeHtml(message)}</p><p>${details}</p>
-<p><a style="display:inline-block;background:#722f37;color:white;padding:12px 20px;border-radius:8px;text-decoration:none" href="${escapeHtml(link)}">Accept invitation</a></p>
+<p><a style="display:inline-block;background:#722f37;color:white;padding:12px 20px;border-radius:8px;text-decoration:none" href="${escapeHtml(link)}">${action}</a></p>
 <p>${advice}</p><p style="color:#534343">${footer}</p></div></div>`,
   };
 }

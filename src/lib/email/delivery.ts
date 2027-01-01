@@ -3,7 +3,7 @@ import { prepareGmail } from "./gmail.ts";
 import { prepareMailpit } from "./mailpit.ts";
 import { prepareSes } from "./ses.ts";
 import { recoveryMessage, type EmailMessage } from "./templates.ts";
-import { partnerMessage } from "./invitation-templates.ts";
+import { invitationMessage } from "./invitation-templates.ts";
 
 export type SendRecoveryMail = (to: string, token?: string) => Promise<void>;
 
@@ -13,8 +13,8 @@ export async function prepareRecoveryMail(
   return prepareMail("Recovery", recoveryMessage, resolveCredentials);
 }
 
-export function preparePartnerMail() {
-  return prepareMail("Partner invitation", partnerMessage);
+export function prepareInvitationMail() {
+  return prepareMail("Team invitation", invitationMessage);
 }
 
 async function prepareMail<Args extends unknown[]>(

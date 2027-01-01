@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID, createHash } from "node:crypto";
+import { createHash } from "node:crypto";
+import {teamFixture} from "./team-fixture.mjs";
 import mongoose from "mongoose";
 import { testUri } from "./e2e/database.ts";
-import { registerUser } from "../src/modules/auth/services/credentials.ts";
 import { createWedding } from "../src/modules/wedding/services/wedding.ts";
 import {
   changeInvitation,
@@ -15,55 +15,7 @@ test("invitation transactions on dedicated Atlas test data", async (t) => {
   const db = await mongoose
     .createConnection(testUri(), { serverSelectionTimeoutMS: 10000 })
     .asPromise();
-  assert.equal(db.name, "mmm_test");
-  const emails = Array.from({ length: 4 }, () => randomUUID() + "@example.com");
-  const users = db.collection("users"),
-    members = db.collection("memberships"),
-    invites = db.collection("member_invites");
-  const accounts = { normalizedEmail: { $in: emails } };
-  assert.equal(await users.countDocuments(accounts), 0);
-  t.after(async () => {
-    try {
-      const ids = await users.distinct("_id", accounts);
-      const owned = { createdByUserId: { $in: ids } };
-      const weddingId = {
-        $in: await db.collection("weddings").distinct("_id", owned),
-      };
-      await invites.deleteMany({ weddingId });
-      await members.deleteMany({ weddingId });
-      await db.collection("website_settings").deleteMany({ weddingId });
-      await db.collection("weddings").deleteMany(owned);
-      await users.deleteMany(accounts);
-      assert.equal(await invites.countDocuments({ weddingId }), 0);
-      assert.equal(await users.countDocuments(accounts), 0);
-    } finally {
-      await db.close();
-    }
-  });
-  const ids = [];
-  for (const email of emails)
-    ids.push(
-      (
-        await registerUser(db, {
-          name: "Team Fixture",
-          email,
-          password: randomUUID(),
-        })
-      ).id,
-    );
-  const [owner, partner, family, other] = ids;
-  const fields = {
-    title: "Test wedding",
-    brideName: "Priya",
-    groomName: "Rahul",
-    weddingDate: "2028-05-20",
-    timezone: "Asia/Kolkata",
-    location: { country: "India", state: "Karnataka", city: "Bengaluru" },
-    traditionCode: "telugu",
-  };
-  const weddingId = new mongoose.Types.ObjectId(
-    (await createWedding(db, owner, fields)).id,
-  );
+  const {owner,partner,family,other,fields,emails,members,invites,weddingId}=await teamFixture(t,db);
   const run = (actor, action) => changeInvitation(db, actor, action);
   const invite = (email, type = "inviteFamily") =>
     run(owner, { type, input: { inviteeName: " Team Member ", email } });

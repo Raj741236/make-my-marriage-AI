@@ -59,6 +59,7 @@ Use `X-Request-Id` for troubleshooting. Errors include the same `requestId` and 
 ### Local checks and Postman
 
 - `npm run test:team:atlas` uses temporary accounts in `mmm_test` and mocked SMTP. No email is sent.
+- Import [FamilyInvitations.postman_collection.json](docs/postman/FamilyInvitations.postman_collection.json) and send requests individually with local Mailpit, cookies enabled and private environment variables `adminEmail` and `adminPassword` for either test admin. Sign in, invite a fictional family member, list invitations and check delivery. Wait for success and at least 60 seconds from queueing before resending. Review the current invitation before canceling. The collection retains the ID and version from the last successful send. Gmail and SES configurations attempt real delivery.
 - Import [PartnerInvitation.postman_collection.json](docs/postman/PartnerInvitation.postman_collection.json) separately. Use local Mailpit and a fictional wedding creator with an empty partner slot. Set `adminEmail` and `adminPassword` in a private Postman environment, enable cookies and run the three requests in order. Repeat only the status request to check progress. This logs the account in and creates a real development invitation. With Gmail or SES enabled it attempts external delivery. The acceptance page is planned for Phase 4.5.
 
 - `npm run test:auth` runs the authentication schema, user model, client and API checks offline.

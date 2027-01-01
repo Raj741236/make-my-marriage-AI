@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { type Connection } from "mongoose";
 import { connectDatabase } from "../../lib/db.ts";
 import { ApiError } from "../../lib/api/errors.ts";
 import { apiResponse } from "../../lib/api/response.ts";
@@ -12,40 +12,65 @@ import {
 } from "../auth/services/session.ts";
 import { inviteeSchema } from "./schemas/invitation.ts";
 import {
-  queuePartnerInvite,
-  partnerDeliveryStatus,
+  queueInvitation,
+  invitationDeliveryStatus,
   type Schedule,
 } from "./services/invitation-delivery.ts";
 
-const byAdmin = createRateLimit(10, 3600000);
+export const invitationSends = createRateLimit(10, 3600000);
 
 export function partnerInviteHandler(schedule: Schedule) {
-  return (request: Request) => handle(request, { method: "POST", schedule });
+  return (request: Request) =>
+    adminRequest(
+      request,
+      "/api/v1/wedding/partner-invite",
+      "POST",
+      202,
+      (db, user) => createInvite(request, db, user, "invitePartner", schedule),
+    );
 }
 
 export function operationHandler(request: Request, operationId: string) {
-  return handle(request, { method: "GET", operationId });
+  return adminRequest(
+    request,
+    "/api/v1/operations/:operationId",
+    "GET",
+    200,
+    (db, user) => invitationDeliveryStatus(db, user.id, operationId),
+  );
 }
 
-function handle(
+type Actor = { id: string; name: string };
+export async function createInvite(
   request: Request,
-  action:
-    | { method: "POST"; schedule: Schedule }
-    | { method: "GET"; operationId: string },
+  db: Connection,
+  user: Actor,
+  type: "invitePartner" | "inviteFamily",
+  schedule: Schedule,
 ) {
-  const creating = action.method === "POST";
+  const input = inviteeSchema.safeParse(await readJson(request, 8192));
+  if (!input.success) throw new ApiError("VALIDATION_ERROR");
+  invitationSends(user.id);
+  return queueInvitation(db, user, { type, input: input.data }, schedule);
+}
+
+export function adminRequest(
+  request: Request,
+  path: string,
+  allowed: "POST" | "GET" | "GET, POST",
+  status: 200 | 202,
+  run: (db: Connection, user: Actor, weddingId: string) => Promise<unknown>,
+) {
   return apiResponse(
     request,
-    creating
-      ? "/api/v1/wedding/partner-invite"
-      : "/api/v1/operations/:operationId",
-    creating ? 202 : 200,
+    path,
+    status,
     async () => {
-      if (request.method !== action.method)
+      if (!allowed.split(", ").includes(request.method))
         throw new ApiError("METHOD_NOT_ALLOWED");
       const token = readToken(request);
       if (!validToken(token)) throw new ApiError("SESSION_EXPIRED");
-      if (creating) {
+      if (request.method === "POST") {
         checkFirstParty(request);
         checkCsrf(token, request.headers.get("x-csrf-token"));
       }
@@ -62,21 +87,7 @@ function handle(
         if (!session) throw new ApiError("SESSION_EXPIRED");
         if (session.membership?.role !== "admin")
           throw new ApiError("INVITE_FORBIDDEN");
-        if (!creating)
-          return await partnerDeliveryStatus(
-            db,
-            session.user.id,
-            action.operationId,
-          );
-        const input = inviteeSchema.safeParse(await readJson(request, 8192));
-        if (!input.success) throw new ApiError("VALIDATION_ERROR");
-        byAdmin(session.user.id);
-        return await queuePartnerInvite(
-          db,
-          session.user,
-          input.data,
-          action.schedule,
-        );
+        return await run(db, session.user, session.membership.weddingId);
       } catch (error) {
         if (
           error instanceof mongoose.mongo.MongoNetworkError ||
@@ -89,6 +100,6 @@ function handle(
         throw error;
       }
     },
-    action.method,
+    allowed,
   );
 }

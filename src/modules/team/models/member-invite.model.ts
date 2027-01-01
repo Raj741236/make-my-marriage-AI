@@ -1,4 +1,5 @@
 import { Schema } from "mongoose";
+import { invitationStatuses } from "../schemas/invitation.ts";
 import {
   accountEmail,
   accountName,
@@ -44,14 +45,7 @@ export const memberInviteSchema = new Schema(
     },
     status: {
       type: String,
-      enum: [
-        "invited",
-        "pending_approval",
-        "approved",
-        "rejected",
-        "canceled",
-        "expired",
-      ],
+      enum: invitationStatuses,
       default: "invited",
       required: true,
     },
@@ -61,6 +55,7 @@ export const memberInviteSchema = new Schema(
       type: new Schema(
         {
           operationId: { type: String, required: true },
+          requestedByUserId: Schema.Types.ObjectId,
           queuedAt: { type: Date, required: true },
           status: {
             type: String,

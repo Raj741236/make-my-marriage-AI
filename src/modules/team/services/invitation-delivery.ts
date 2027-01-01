@@ -1,18 +1,72 @@
 import { setTimeout as delay } from "node:timers/promises";
 import type { Connection } from "mongoose";
 import { ApiError } from "../../../lib/api/errors.ts";
-import { preparePartnerMail } from "../../../lib/email/delivery.ts";
+import { prepareInvitationMail } from "../../../lib/email/delivery.ts";
 import { ready } from "../../../lib/ready-model.ts";
 import { membershipSchema } from "../../wedding/models/membership.model.ts";
 import { weddingModelSchema } from "../../wedding/models/wedding.model.ts";
 import { getWedding } from "../../wedding/services/wedding.ts";
 import { memberInviteSchema } from "../models/member-invite.model.ts";
 import { deliveryTimeoutMs } from "../schemas/invitation.ts";
-import { changeInvitation } from "./invitations.ts";
+import {
+  changeInvitation,
+  checkResendEligibility,
+  invitationStatus,
+  type SendAction,
+} from "./invitations.ts";
 
 export type Schedule = (work: () => Promise<void>) => void;
 
-export async function partnerDeliveryStatus(
+function deliveryState(
+  delivery: { status: string; queuedAt: Date },
+  now: Date,
+) {
+  return ["queued", "running"].includes(delivery.status) &&
+    delivery.queuedAt.getTime() + deliveryTimeoutMs <= now.getTime()
+    ? "uncertain"
+    : delivery.status;
+}
+
+export async function listInvitations(
+  db: Connection,
+  actorId: string,
+  filter?: string,
+) {
+  const wedding = await getWedding(db, actorId);
+  if (wedding.role !== "admin") throw new ApiError("INVITE_FORBIDDEN");
+  const Invite = await ready(db, "MemberInvite", memberInviteSchema);
+  const rows = await Invite.find({ weddingId: wedding.id })
+    .select(
+      "inviteeName email intendedRole status tokenVersion delivery createdAt expiresAt claimedAt",
+    )
+    .sort({ updatedAt: -1, _id: -1 })
+    .lean();
+  const now = new Date();
+  const counts = { invited: 0, pendingApproval: 0 };
+  const invitations = [];
+  for (const row of rows) {
+    const status = invitationStatus(row, now);
+    if (status === "invited") counts.invited++;
+    if (status === "pending_approval") counts.pendingApproval++;
+    if (filter && status !== filter) continue;
+    invitations.push({
+      id: row._id.toString(),
+      inviteeName: row.inviteeName,
+      email: row.email,
+      intendedRole: row.intendedRole,
+      status,
+      tokenVersion: row.tokenVersion,
+      createdAt: row.createdAt,
+      expiresAt: row.expiresAt,
+      claimedAt: row.claimedAt,
+      deliveryQueuedAt: row.delivery?.queuedAt,
+      deliveryStatus: row.delivery ? deliveryState(row.delivery, now) : null,
+    });
+  }
+  return { invitations, counts };
+}
+
+export async function invitationDeliveryStatus(
   db: Connection,
   actorId: string,
   operationId: string,
@@ -22,37 +76,40 @@ export async function partnerDeliveryStatus(
   const Invite = await ready(db, "MemberInvite", memberInviteSchema);
   const invite = await Invite.findOne({
     weddingId: wedding.id,
-    invitedByUserId: actorId,
-    intendedRole: "admin",
+    $or: [
+      { "delivery.requestedByUserId": actorId },
+      {
+        "delivery.requestedByUserId": { $exists: false },
+        invitedByUserId: actorId,
+      },
+    ],
     "delivery.operationId": operationId,
   })
-    .select("delivery")
+    .select("delivery intendedRole")
     .lean();
   const delivery = invite?.delivery;
   if (!delivery) throw new ApiError("OPERATION_NOT_FOUND");
-  const interrupted =
-    ["queued", "running"].includes(delivery.status) &&
-    delivery.queuedAt.getTime() + deliveryTimeoutMs <= Date.now();
   return {
     operationId,
-    type: "partner_invite",
-    status: interrupted ? "uncertain" : delivery.status,
+    type: invite.intendedRole === "admin" ? "partner_invite" : "family_invite",
+    status: deliveryState(delivery, new Date()),
   };
 }
 
-export async function queuePartnerInvite(
+export async function queueInvitation(
   db: Connection,
   user: { id: string; name: string },
-  input: unknown,
+  action: SendAction,
   schedule: Schedule,
 ) {
-  const send = await preparePartnerMail().catch(() => {
+  if (action.type === "resend")
+    await checkResendEligibility(db, user.id, action);
+  const send = await prepareInvitationMail().catch(() => {
     throw new ApiError("MAIL_UNAVAILABLE");
   });
   const operationId = crypto.randomUUID();
   const result = await changeInvitation(db, user.id, {
-    type: "invitePartner",
-    input,
+    ...action,
     operationId,
   });
   if (!("token" in result) || !result.token)
@@ -97,7 +154,7 @@ export async function queuePartnerInvite(
           weddingId: invite.weddingId,
           userId: user.id,
           role: "admin",
-          adminSlot: 1,
+          ...(invite.intendedRole === "admin" ? { adminSlot: 1 } : {}),
         }),
         Wedding.findOne({
           _id: invite.weddingId,
@@ -111,21 +168,20 @@ export async function queuePartnerInvite(
       if (!(await Invite.exists(running))) return;
     } catch {
       // An ambiguous database write may belong to another callback.
-      console.error("Partner invitation preparation failed.");
+      console.error("Invitation preparation failed.");
       return;
     }
     try {
       await send(invite.email, {
         inviteeName: invite.inviteeName,
+        intendedRole: invite.intendedRole,
         inviterName: user.name,
         title: wedding.title,
         token,
       });
     } catch {
       // Never log provider errors, which may contain the recipient or link.
-      await fail().catch(() =>
-        console.error("Partner invitation cleanup failed."),
-      );
+      await fail().catch(() => console.error("Invitation cleanup failed."));
       return;
     }
 
@@ -147,7 +203,7 @@ export async function queuePartnerInvite(
       });
     } catch {
       // If MongoDB stays unavailable, the running attempt times out to uncertain.
-      console.error("Partner invitation delivery confirmation unavailable.");
+      console.error("Invitation delivery confirmation unavailable.");
     }
   }
   try {
@@ -158,7 +214,7 @@ export async function queuePartnerInvite(
   }
   return {
     id,
-    intendedRole: "admin",
+    intendedRole: result.intendedRole,
     status: "invited",
     tokenVersion,
     operationId,

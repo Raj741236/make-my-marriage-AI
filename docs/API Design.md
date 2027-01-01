@@ -419,6 +419,12 @@ Collections: memberships, member_invites, users, jobs.
 
 Invitation records returned to admins include `tokenVersion`. Approve, reject, resend and cancel require the positive integer `tokenVersion` from the displayed invitation. Missing or invalid versions return 422. A stale version returns 409 `INVITE_CONFLICT`. Refresh the invitation list and ask the admin to review the current record before acting again.
 
+**Phase 4.4 development implementation** — Both wedding admins can create family invitations and list the team's invitations. POST uses the same first-party, session and CSRF headers as partner invitations. Submit only `inviteeName` and `email`. The server assigns manager access subject to approval. GET accepts one optional `status` filter (invited, pending_approval, approved, rejected, canceled or expired). Results include the effective status at read time, delivery status and version. Counts for `invited` and `pendingApproval` cover the entire wedding regardless of filter.
+
+Resend and cancel accept only `{"tokenVersion":1}` with the current version. Resend rotates the link, starts another seven days and queues the correct template. Both admins can manage family invitations. Delivery in progress or uncertain blocks resend. Cancel an uncertain invitation before inviting again. Expired links require a fresh invite. Accepted requests go through approval or rejection instead. Only the requesting admin can check the current operation via `GET /api/v1/operations/{operationId}` (family type `family_invite`).
+
+The shared process-local allowance is 10 send attempts per admin per hour. Resends also share a three-per-invitation hourly limit across admins. Wait 60 seconds from the latest queued delivery before resending. Rate-limited requests return 429 with `Retry-After`.
+
 **Invite family manager**
 
 ```json

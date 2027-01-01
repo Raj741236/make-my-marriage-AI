@@ -1,0 +1,236 @@
+{
+  "info": {
+    "name": "Make My Marriage — Family invitations",
+    "description": "Use individual requests with Mailpit, a synthetic admin and cookies enabled. Set private adminEmail and adminPassword. Send one invitation, list it and check status. Wait for success and 60 seconds from queueing before resend. Cancel only after reviewing the current invite.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "familyEmail",
+      "value": "family@example.com"
+    }
+  ],
+  "item": [
+    {
+      "name": "Sign in as either admin",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.unset(\"operationId\");",
+              "pm.collectionVariables.unset(\"sessionCsrf\");",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"sessionCsrf\", pm.response.json().data.csrfToken);",
+              "pm.collectionVariables.unset(\"inviteId\");",
+              "pm.collectionVariables.unset(\"tokenVersion\");"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invite a family member",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{sessionCsrf}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/member-invites",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"inviteeName\": \"Suresh Kumar\",\n  \"email\": \"{{familyEmail}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+              "if (pm.response.code === 202) {",
+              "  const data = pm.response.json().data;",
+              "  pm.collectionVariables.set(\"operationId\", data.operationId);",
+              "  pm.collectionVariables.set(\"inviteId\", data.id);",
+              "  pm.collectionVariables.set(\"tokenVersion\", data.tokenVersion);",
+              "  pm.test(\"Manager role\", () => pm.expect(data.intendedRole).to.equal(\"manager\"));",
+              "  pm.test(\"Only safe fields\", () => pm.expect(data).to.have.keys(\"id\",\"intendedRole\",\"status\",\"tokenVersion\",\"operationId\"));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List pending invitations",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/member-invites?status=invited"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Invitation list\", () => pm.expect(pm.response.json().data.invitations).to.be.an(\"array\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check delivery status",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/operations/{{operationId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.test(\"Family operation\", () => pm.expect(pm.response.json().data.type).to.equal(\"family_invite\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Resend after 60 seconds",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{sessionCsrf}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/member-invites/{{inviteId}}/resend",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"tokenVersion\": {{tokenVersion}}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+              "if (pm.response.code === 202) {",
+              "  const data = pm.response.json().data;",
+              "  pm.collectionVariables.set(\"operationId\", data.operationId);",
+              "  pm.collectionVariables.set(\"inviteId\", data.id);",
+              "  pm.collectionVariables.set(\"tokenVersion\", data.tokenVersion);",
+              "  pm.test(\"Manager role\", () => pm.expect(data.intendedRole).to.equal(\"manager\"));",
+              "  pm.test(\"Only safe fields\", () => pm.expect(data).to.have.keys(\"id\",\"intendedRole\",\"status\",\"tokenVersion\",\"operationId\"));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cancel current invitation",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{sessionCsrf}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/member-invites/{{inviteId}}/cancel",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"tokenVersion\": {{tokenVersion}}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Canceled\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().data.status).to.equal(\"canceled\"); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
