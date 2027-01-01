@@ -38,7 +38,9 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 4.6** — Both admins can approve or reject family requests and remove managers through the API. Members can view the team roster. Only admins see email addresses. Task unassignment awaits the task module.
 
-**Next step** — Phase 4.7 covers team management screens and API integration. Phase 5 covers ceremonies and events. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
+**Phase 4.7** — [Team Members](features/Team.md) is available from the dashboard. Admins manage invitations, requests and managers. Family managers see a read-only roster. Temporary refresh failures preserve open drafts. Late approvals respect navigation away from the team page. Initials stand in for profile photos.
+
+**Next step** — Phase 4.8 covers final team integration testing and review. Phase 5 covers ceremonies and events. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
 
 ## Milestone history
 
@@ -267,3 +269,7 @@ Phase 4.5 follow-up — Family acceptance and wedding creation now coordinate on
 2027-01-01 — Added the roster, approval, rejection and removal endpoints and [Postman collection](postman/MemberManagement.postman_collection.json). All 18 initial checks in `npm run test:team:atlas` passed, including competing decisions, workspace isolation, immediate access loss and safe reinvitation.
 
 Phase 4.6 follow-up — Roster reads now check the requester before loading profiles. Protected pages recheck membership when revisited. Seven focused member API checks, TypeScript and lint passed. Headed Chrome with Mailpit verified approval and removal with an unchanged session and a simulated focus event. Native tab switching remains unverified.
+
+### 31. Team management frontend and integration — Phase 4.7
+
+2027-01-01 — Connected the responsive team screens and dashboard navigation to the existing APIs. One focused headed Chrome journey passed with temporary Atlas accounts and Mailpit, covering partner and family invitations, resend, cancellation, rejection, approval, read-only mobile access and removal. TypeScript and focused lint passed. Live email delivery and other browsers were outside this check.
