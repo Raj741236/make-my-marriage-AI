@@ -54,10 +54,18 @@ export async function submitWedding(input: Wedding, csrfToken: string) {
     case 201:
       return {
         destination: "/onboarding/success",
-        weddingId: z.string().min(1).parse((await response.json()).data.id),
+        weddingId: z
+          .string()
+          .min(1)
+          .parse((await response.json()).data.id),
       } as const;
     case 409:
-      return { destination: "/dashboard" } as const;
+      return {
+        destination:
+          (await response.json()).error?.code === "INVITE_PENDING"
+            ? "/pending-approval"
+            : "/dashboard",
+      } as const;
     case 401:
       return { destination: "/login" } as const;
     case 403:

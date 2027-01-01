@@ -1,0 +1,113 @@
+{
+  "info": {
+    "name": "Make My Marriage — Invitation acceptance",
+    "description": "Use synthetic Mailpit accounts and cookies. Set inviteToken from the email fragment and inviteEmail and invitePassword in a private local environment. Run requests individually. Claim joins the wedding or requests approval. Clear private values afterward.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Preview link",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/member-invites/preview",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"token\":\"{{inviteToken}}\"}"
+        }
+      }
+    },
+    {
+      "name": "Log in as recipient",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{inviteEmail}}\",\"password\":\"{{invitePassword}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.unset(\"inviteCsrf\");",
+              "if (pm.response.code === 200) pm.environment.set(\"inviteCsrf\", pm.response.json().data.csrfToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Accept invitation",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/member-invites/claim",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{inviteCsrf}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"token\":\"{{inviteToken}}\"}"
+        }
+      }
+    },
+    {
+      "name": "Check my status",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/member-invites/me"
+      }
+    }
+  ]
+}

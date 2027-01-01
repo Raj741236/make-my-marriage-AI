@@ -79,9 +79,8 @@ export function Welcome() {
           </button>
         </div>
         <p className="my-4">
-          When invitations are available, ask a wedding administrator to send
-          you a private link. Open it and sign in with the invited email
-          address.
+          Ask a wedding administrator to send you a private link. Open it and
+          sign in with the invited email address.
         </p>
         <p className="text-muted-foreground">
           Partners join as administrators. Family members need an

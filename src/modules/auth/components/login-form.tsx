@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import {
+  InvitationNotice,
+  readInvitation,
+} from "@/modules/team/components/invitation-context";
 import { useEffect, useRef, useState } from "react";
 import { CircleAlert, LoaderCircle } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -88,6 +92,7 @@ export function LoginForm() {
 
   return (
     <>
+      <InvitationNotice />
       <form
         method="post"
         noValidate
@@ -116,7 +121,9 @@ export function LoginForm() {
                 return;
               }
               resetField("password");
-              window.location.replace(result.destination);
+              window.location.replace(
+                readInvitation() ? "/invite" : result.destination,
+              );
             })(event);
           } catch {
             if (!controller.signal.aborted) {

@@ -1,6 +1,9 @@
 const errors = {
   OPERATION_NOT_FOUND: [404, "This operation is unavailable."],
   INVITE_UNAVAILABLE: [410, "This invitation is no longer available."],
+  INVITE_EXPIRED: [410, "This invitation has expired."],
+  INVITE_PENDING: [409, "Your invitation is awaiting approval."],
+  INVITE_DELIVERY_PENDING: [503, "Invitation delivery is being confirmed."],
   INVITE_CONFLICT: [
     409,
     "This invitation conflicts with an existing invitation or membership.",

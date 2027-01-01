@@ -8,6 +8,7 @@ import { FormField, FieldError } from "@/components/ui/form-field";
 import { Button } from "@/components/ui/button";
 import { submitRegistration } from "../api/register";
 import { RegistrationSuccess } from "./registration-success";
+import { InvitationNotice } from "@/modules/team/components/invitation-context";
 import {
   registerFormSchema,
   passwordHint,
@@ -91,6 +92,7 @@ export function RegisterForm() {
         Testing only. Use fictional details and a unique test password. This
         creates a test account.
       </p>
+      <InvitationNotice />
       <span role="status" className="sr-only">
         {apiPending ? "Creating your account…" : ""}
       </span>

@@ -28,9 +28,11 @@ async function refreshIfChanged(csrfToken?: string) {
 export function LogoutButton({
   csrfToken,
   compact = false,
+  switchAccount = false,
 }: {
   csrfToken: string;
   compact?: boolean;
+  switchAccount?: boolean;
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
@@ -54,7 +56,13 @@ export function LogoutButton({
         response.status === 401 ||
         (response.status === 403 && (await refreshIfChanged(csrfToken)))
       ) {
-        window.location.replace("/");
+        window.location.replace(
+          switchAccount
+            ? response.status === 403
+              ? "/invite"
+              : "/login"
+            : "/",
+        );
         return;
       }
       throw new Error();
@@ -81,7 +89,11 @@ export function LogoutButton({
         <span
           className={compact && !pending ? "sr-only sm:not-sr-only" : undefined}
         >
-          {pending ? "Logging out…" : "Log out"}
+          {pending
+            ? "Logging out…"
+            : switchAccount
+              ? "Switch account"
+              : "Log out"}
         </span>
       </button>
       {error && (

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import {teamFixture} from "./team-fixture.mjs";
+import { teamFixture } from "./team-fixture.mjs";
 import mongoose from "mongoose";
 import { testUri } from "./e2e/database.ts";
 import { createWedding } from "../src/modules/wedding/services/wedding.ts";
@@ -15,7 +15,17 @@ test("invitation transactions on dedicated Atlas test data", async (t) => {
   const db = await mongoose
     .createConnection(testUri(), { serverSelectionTimeoutMS: 10000 })
     .asPromise();
-  const {owner,partner,family,other,fields,emails,members,invites,weddingId}=await teamFixture(t,db);
+  const {
+    owner,
+    partner,
+    family,
+    other,
+    fields,
+    emails,
+    members,
+    invites,
+    weddingId,
+  } = await teamFixture(t, db);
   const run = (actor, action) => changeInvitation(db, actor, action);
   const invite = (email, type = "inviteFamily") =>
     run(owner, { type, input: { inviteeName: " Team Member ", email } });
@@ -143,11 +153,22 @@ test("invitation transactions on dedicated Atlas test data", async (t) => {
     async () => {
       const link = await invite(emails[3]);
       await claim(other, link.token);
-      await createWedding(db, other, fields);
+      await assert.rejects(createWedding(db, other, fields), {
+        code: "INVITE_PENDING",
+        status: 409,
+      });
+      // Simulate a legacy conflicting membership without bypassing creation checks in the service.
+      await members.insertOne({
+        userId: new mongoose.Types.ObjectId(other),
+        weddingId,
+        role: "manager",
+      });
       await assert.rejects(act("approve", link), {
         code: "WEDDING_ALREADY_EXISTS",
       });
-      await assert.rejects(act("reject", link, other), unavailable);
+      await assert.rejects(act("reject", link, other), {
+        code: "INVITE_FORBIDDEN",
+      });
       await db
         .collection("weddings")
         .updateOne(
@@ -161,4 +182,52 @@ test("invitation transactions on dedicated Atlas test data", async (t) => {
       );
     },
   );
+});
+
+test("concurrent family claim and wedding creation commit only one outcome", async (t) => {
+  const db = await mongoose.createConnection(testUri()).asPromise();
+  const { owner, family, fields, emails, invites, members } = await teamFixture(
+    t,
+    db,
+  );
+  const link = await changeInvitation(db, owner, {
+    type: "inviteFamily",
+    input: { inviteeName: "Family Member", email: emails[2] },
+  });
+  const userId = new mongoose.Types.ObjectId(family);
+  // Pin both initial snapshots before either write. Driver retries run freely.
+  const transaction = db.transaction.bind(db);
+  const barrier = Promise.withResolvers();
+  let started = 0;
+  t.mock.method(db, "transaction", (work, options) =>
+    transaction(async (session) => {
+      if (started < 2) {
+        await db
+          .collection("users")
+          .findOne({ _id: userId }, { session, projection: { _id: 1 } });
+        if (++started === 2) barrier.resolve();
+        await barrier.promise;
+      }
+      return work(session);
+    }, options),
+  );
+  const [claim, create] = await Promise.allSettled([
+    changeInvitation(db, family, { type: "claim", token: link.token }),
+    createWedding(db, family, fields),
+  ]);
+  assert.equal(started, 2);
+  const pending = await invites.countDocuments({
+    claimedByUserId: userId,
+    status: "pending_approval",
+  });
+  const joined = await members.countDocuments({ userId });
+  if (claim.status === "fulfilled") {
+    assert.equal(claim.value.status, "pending_approval");
+    assert.equal(create.reason?.code, "INVITE_PENDING");
+    assert.deepEqual([pending, joined], [1, 0]);
+  } else {
+    assert.equal(claim.reason.code, "WEDDING_ALREADY_EXISTS");
+    assert.equal(create.status, "fulfilled");
+    assert.deepEqual([pending, joined], [0, 1]);
+  }
 });

@@ -399,7 +399,7 @@ The requesting admin can check `GET /api/v1/operations/{operationId}` for the cu
 
 After provider acceptance the server tries the version-guarded success update up to three times without sending again. If confirmation still fails, the server records `uncertain` and keeps the link redeemable. A persisted uncertain attempt requires explicit cancellation before replacement. If even the uncertainty write fails, the running attempt becomes uncertain and redeemable after the five-minute timeout. Missing or unavailable database configuration returns 503 `DATABASE_UNAVAILABLE`.
 
-Development uses Next.js `after` and stores only the current delivery metadata on the invite. A process restart can interrupt delivery. A durable worker is deferred. The email uses `APP_URL/invite#token=…`; acceptance is planned for Phase 4.5.
+Development uses Next.js `after` and stores only the current delivery metadata on the invite. A process restart can interrupt delivery. A durable worker is deferred. The email uses `APP_URL/invite#token=…`.
 
 ### M03 - Family member management
 
@@ -410,12 +410,20 @@ Collections: memberships, member_invites, users, jobs.
 | GET | /members | A, M | 200 | List approved collaborators |
 | GET | /member-invites | A | 200 | List invitation states |
 | POST | /member-invites | A | 202 | Invite family manager |
+| POST | /member-invites/preview | Public link holder | 200 | Review an invitation without accepting |
+| GET | /member-invites/me | U | 200 | Check own request status |
 | POST | /member-invites/claim | U | 200 | Redeem partner/family token |
 | POST | /member-invites/:inviteId/approve | A | 200 | Approve manager |
 | POST | /member-invites/:inviteId/reject | A | 200 | Reject request |
 | POST | /member-invites/:inviteId/resend | A | 202 | Resend unclaimed invite |
 | POST | /member-invites/:inviteId/cancel | A | 200 | Cancel pending invite |
 | DELETE | /members/:membershipId | A | 204 | Remove manager |
+
+**Phase 4.5** — Preview and claim accept only `{"token":"<43-character link token>"}` with the first-party JSON headers. The browser removes the fragment and keeps the token in session storage for this tab through registration and login. Preview shows the wedding title, inviter, masked recipient and role for an available invitation. Claim additionally requires a session, matching email and X-CSRF-Token. A partner receives approved admin membership. Family requests return pending_approval without workspace access. Expired or replaced links return 410. If the claim response is lost, preview again to retrieve the signed-in recipient’s outcome.
+
+While delivery confirmation is in progress, preview and claim return 503 `INVITE_DELIVERY_PENDING` with a three-second Retry-After header. Keep the token and retry preview. A running delivery with a missing receipt remains redeemable after the five-minute confirmation window.
+
+GET /member-invites/me reads the signed-in user's own status for active or completed weddings. It reports approved only for the current membership, otherwise the latest pending request before a rejection, or none. Pending requests redirect onboarding to /pending-approval and block wedding creation with 409 INVITE_PENDING. Claim and wedding creation each increment the same account counter in their transaction so concurrent attempts recheck eligibility on retry. [Postman examples](postman/InvitationAcceptance.postman_collection.json).
 
 Invitation records returned to admins include `tokenVersion`. Approve, reject, resend and cancel require the positive integer `tokenVersion` from the displayed invitation. Missing or invalid versions return 422. A stale version returns 409 `INVITE_CONFLICT`. Refresh the invitation list and ask the admin to review the current record before acting again.
 

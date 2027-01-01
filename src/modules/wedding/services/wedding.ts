@@ -5,6 +5,8 @@ import { membershipSchema } from "../models/membership.model.ts";
 import { weddingModelSchema } from "../models/wedding.model.ts";
 import { websiteSettingsSchema } from "../models/website-settings.model.ts";
 import type { Wedding } from "../schemas/wedding.ts";
+import { coordinateWeddingChange } from "../../auth/models/user.model.ts";
+import { recipientStatus } from "../../team/services/recipient.ts";
 
 export async function createWedding(
   db: Connection,
@@ -18,8 +20,15 @@ export async function createWedding(
   ]);
   try {
     return await db.transaction(async (session) => {
+      if (!(await coordinateWeddingChange(db, session, userId)))
+        throw new ApiError("SESSION_EXPIRED");
       if (await Membership.exists({ userId }).session(session))
         throw new ApiError("WEDDING_ALREADY_EXISTS");
+      if (
+        (await recipientStatus(db, userId, undefined, session)).state ===
+        "pending_approval"
+      )
+        throw new ApiError("INVITE_PENDING");
       const wedding = await new WeddingModel({
         ...input,
         createdByUserId: userId,

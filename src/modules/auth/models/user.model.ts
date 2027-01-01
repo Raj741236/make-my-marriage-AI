@@ -1,5 +1,7 @@
 import {
   Schema,
+  Types,
+  type ClientSession,
   type Connection,
   type InferSchemaType,
   type Model,
@@ -63,6 +65,7 @@ const userSchema = new Schema(
     phoneNumber: { type: String, trim: true },
     profilePhotoMediaId: Schema.Types.ObjectId,
     passwordChangedAt: Date,
+    weddingMutationSeq: { type: Number, select: false },
     credentialVersion: { type: Number, required: true, default: 0, min: 0 },
   },
   {
@@ -124,6 +127,27 @@ userSchema.pre("bulkWrite", rejectUnsupportedWrite);
 userSchema.pre("insertMany", rejectUnsupportedWrite);
 
 export type User = InferSchemaType<typeof userSchema>;
+
+// Write the same document on both paths so MongoDB retries a stale transaction
+// even when the two operations would otherwise insert into different collections.
+export async function coordinateWeddingChange(
+  db: Connection,
+  session: ClientSession,
+  userId: string | Types.ObjectId,
+  normalizedEmail?: string,
+) {
+  const result = await db
+    .collection("users")
+    .updateOne(
+      {
+        _id: new Types.ObjectId(userId),
+        ...(normalizedEmail === undefined ? {} : { normalizedEmail }),
+      },
+      { $inc: { weddingMutationSeq: 1 } },
+      { session },
+    );
+  return result.matchedCount === 1;
+}
 
 export function getUserModel(connection: Connection): Model<User> {
   // Development hot reload can retain the model compiled before credential

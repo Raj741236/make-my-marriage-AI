@@ -6,7 +6,10 @@ import mongoose, {
 } from "mongoose";
 import { ApiError } from "../../../lib/api/errors.ts";
 import { ready } from "../../../lib/ready-model.ts";
-import { getUserModel } from "../../auth/models/user.model.ts";
+import {
+  coordinateWeddingChange,
+  getUserModel,
+} from "../../auth/models/user.model.ts";
 import { membershipSchema } from "../../wedding/models/membership.model.ts";
 import { weddingModelSchema } from "../../wedding/models/wedding.model.ts";
 import { memberInviteSchema } from "../models/member-invite.model.ts";
@@ -31,7 +34,7 @@ type Action =
       tokenVersion: number;
     };
 
-function digest(token: string) {
+export function digest(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
@@ -49,6 +52,25 @@ export function invitationStatus(
 }
 
 type Invite = InferSchemaType<typeof memberInviteSchema>;
+
+export function checkClaim(invite: Invite, now: Date) {
+  if (invitationStatus(invite, now) !== "invited")
+    throw new ApiError("INVITE_UNAVAILABLE");
+  const { delivery } = invite;
+  if (
+    !delivery ||
+    delivery.status === "succeeded" ||
+    delivery.status === "uncertain"
+  )
+    return;
+  // A received link remains redeemable if SMTP succeeded but its receipt was lost.
+  const recent =
+    delivery.queuedAt.getTime() + deliveryTimeoutMs > now.getTime();
+  if (delivery.status === "running" && !recent) return;
+  if (recent && (delivery.status === "running" || delivery.status === "queued"))
+    throw new ApiError("INVITE_DELIVERY_PENDING", { retryAfter: 3 });
+  throw new ApiError("INVITE_UNAVAILABLE");
+}
 
 function checkVersion(invite: Invite, version: number) {
   if (!Number.isSafeInteger(version) || version < 1)
@@ -167,25 +189,14 @@ export async function changeInvitation(
       }
 
       if (link) {
-        // A received link is still redeemable if SMTP succeeded but its receipt was lost.
-        const delivery = link.delivery;
+        checkClaim(link, now);
         if (
-          delivery &&
-          delivery.status !== "succeeded" &&
-          delivery.status !== "uncertain" &&
-          !(
-            delivery.status === "running" &&
-            delivery.queuedAt.getTime() + deliveryTimeoutMs <= now.getTime()
-          )
-        )
-          throw new ApiError("INVITE_UNAVAILABLE");
-        if (invitationStatus(link, now) !== "invited")
-          throw new ApiError("INVITE_UNAVAILABLE");
-        if (
-          !(await User.exists({
-            _id: actor,
-            normalizedEmail: link.normalizedEmail,
-          }).session(session))
+          !(await coordinateWeddingChange(
+            db,
+            session,
+            actor,
+            link.normalizedEmail,
+          ))
         )
           throw new ApiError("INVITE_FORBIDDEN");
         link.claimedAt = now;
@@ -199,6 +210,7 @@ export async function changeInvitation(
         await link.save({ session });
         return {
           id: link.id,
+          intendedRole: link.intendedRole,
           status: link.status,
           tokenVersion: link.tokenVersion,
         };

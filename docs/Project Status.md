@@ -30,11 +30,13 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 4.2** — Reviewed 21 Stitch team screens and implemented the MongoDB invitation model and transactional service. Partner claims admit the second admin. Family claims require approval.
 
-**Phase 4.3** — Wedding creators can queue partner email through the API and check the current delivery attempt. The acceptance page and team screens remain pending. Live Gmail invitation delivery is unverified.
+**Phase 4.3** — Wedding creators can queue partner email through the API and check the current delivery attempt. Live Gmail invitation delivery is unverified.
 
 **Phase 4.4** — Both admins can invite family managers, list and filter invitations, resend eligible links and cancel unclaimed invitations through the API. Live family email delivery remains unverified.
 
-**Next step** — Phase 4.5 covers invitation acceptance and authentication integration. Phase 5 covers ceremonies and events. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
+**Phase 4.5** — Email invitations resume through registration, login and account switching in the same tab. Partners join directly as the second admin. Family members can check approval at `/pending-approval`. The approval service exists but the admin endpoints and screens are pending.
+
+**Next step** — Phase 4.6 covers administrator approval, rejection and member removal APIs. Team management screens follow in Phase 4.7. Phase 5 covers ceremonies and events. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
 
 ## Milestone history
 
@@ -251,3 +253,9 @@ The first greeting now follows confirmed creation, including recovery from a los
 ### 28. Family invitations and management — Phase 4.4
 
 2027-01-01 — Added family email, admin invitation lists, version-checked resend and cancellation, and a [Postman collection](postman/FamilyInvitations.postman_collection.json). Eleven Atlas checks with simulated SMTP and eight email checks passed, along with focused lint and TypeScript. No real emails were sent.
+
+### 29. Invitation acceptance and authentication — Phase 4.5
+
+2027-01-01 — Added invitation preview, explicit acceptance, status checks and [Postman examples](postman/InvitationAcceptance.postman_collection.json). One headed Chrome journey passed with Mailpit and temporary Atlas accounts. It covered partner registration, lost-response recovery, mobile account switching, pending access restrictions and manager access after service-level approval. All 11 Atlas checks, focused lint and TypeScript passed. Live delivery and admin controls remain untested.
+
+Phase 4.5 follow-up — Family acceptance and wedding creation now coordinate on the same account inside their transactions. Recipients can retry while delivery confirmation is pending without reopening the email. All 13 focused invitation and wedding checks passed, including a concurrent Atlas regression. Headed Chrome verified retry with Mailpit. TypeScript and focused lint passed.
