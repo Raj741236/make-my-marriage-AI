@@ -409,6 +409,8 @@ Collections: memberships, member_invites, users, jobs.
 | POST | /member-invites/:inviteId/cancel | A | 200 | Cancel pending invite |
 | DELETE | /members/:membershipId | A | 204 | Remove manager |
 
+Invitation records returned to admins include `tokenVersion`. Approve, reject, resend and cancel require the positive integer `tokenVersion` from the displayed invitation. Missing or invalid versions return 422. A stale version returns 409 `INVITE_CONFLICT`. Refresh the invitation list and ask the admin to review the current record before acting again.
+
 **Invite family manager**
 
 ```json

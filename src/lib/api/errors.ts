@@ -1,4 +1,10 @@
 const errors = {
+  INVITE_UNAVAILABLE: [410, "This invitation is no longer available."],
+  INVITE_CONFLICT: [
+    409,
+    "This invitation conflicts with an existing invitation or membership.",
+  ],
+  INVITE_FORBIDDEN: [403, "You cannot perform this invitation action."],
   WEDDING_NOT_FOUND: [404, "No wedding was found for this account."],
   WEDDING_ALREADY_EXISTS: [409, "This account already belongs to a wedding."],
   RESET_LINK_UNAVAILABLE: [410, "Request a new password reset link."],

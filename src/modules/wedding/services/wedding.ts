@@ -1,32 +1,10 @@
-import mongoose, {
-  type Connection,
-  type Schema,
-  type InferSchemaType,
-} from "mongoose";
+import mongoose, { type Connection } from "mongoose";
+import { ready } from "../../../lib/ready-model.ts";
 import { ApiError } from "../../../lib/api/errors.ts";
 import { membershipSchema } from "../models/membership.model.ts";
 import { weddingModelSchema } from "../models/wedding.model.ts";
 import { websiteSettingsSchema } from "../models/website-settings.model.ts";
 import type { Wedding } from "../schemas/wedding.ts";
-
-// Wait for unique indexes before starting any transaction. Allow a fresh
-// initialization attempt after a temporary Atlas outage.
-async function ready<S extends Schema>(
-  db: Connection,
-  name: string,
-  schema: S,
-) {
-  const model = db.models[name]
-    ? db.model<InferSchemaType<S>>(name)
-    : db.model<InferSchemaType<S>>(name, schema);
-  try {
-    await model.init();
-    return model;
-  } catch (error) {
-    if (db.models[name] === model) db.deleteModel(name);
-    throw error;
-  }
-}
 
 export async function createWedding(
   db: Connection,

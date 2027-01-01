@@ -1,0 +1,13 @@
+import { z } from "zod";
+import {
+  accountEmail,
+  accountName,
+} from "../../auth/schemas/account-fields.ts";
+
+export const inviteeSchema = z.strictObject({
+  inviteeName: accountName,
+  email: accountEmail,
+});
+
+export const invitationLifetimeMs = 7 * 24 * 60 * 60 * 1000;
+export const invitationToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
