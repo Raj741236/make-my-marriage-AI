@@ -7,12 +7,14 @@ import { redirectUnlessLoggingOut } from "@/modules/auth/components/logout-butto
 import { CalendarDays, MapPin, Heart, Flower2 } from "lucide-react";
 import { ActionLink } from "@/components/ui/action-link";
 import { traditions } from "../schemas/wedding";
+import { DashboardWelcome } from "@/modules/dashboard/components/dashboard-welcome";
+
 export function WeddingSummary({
   weddingId,
-  dashboard = false,
+  dashboardUser,
 }: {
   weddingId: string;
-  dashboard?: boolean;
+  dashboardUser?: string;
 }) {
   const [result, setResult] = useState<
     SavedWedding | "unavailable" | "error" | null
@@ -68,6 +70,14 @@ export function WeddingSummary({
         </div>
       </main>
     );
+  return dashboardUser !== undefined ? (
+    <DashboardWelcome wedding={result} name={dashboardUser} />
+  ) : (
+    <WeddingConfirmation result={result} />
+  );
+}
+
+function WeddingConfirmation({ result }: { result: SavedWedding }) {
   const { title, location, weddingDate, traditionCode } = result;
   const day = new Date(weddingDate).toLocaleDateString("en-GB", {
     dateStyle: "long",
@@ -76,22 +86,13 @@ export function WeddingSummary({
   return (
     <main className="max-w-2xl mx-auto px-5 py-10 sm:py-16 text-center">
       <p className="flex items-center gap-2 justify-center text-secondary type-label-lg">
-        <Heart size={18} />{" "}
-        {dashboard ? "Wedding dashboard" : "Wedding space created"}
+        <Heart size={18} /> Wedding space created
       </p>
       <h1 className="type-headline-lg text-primary mt-3">
-        {dashboard
-          ? "Your wedding at a glance"
-          : "Your wedding journey begins!"}
+        Your wedding journey begins!
       </h1>
       <p className="mt-3 text-muted-foreground">
-        {dashboard
-          ? result.state === "archived"
-            ? "Archived · Read only"
-            : result.state === "completed"
-              ? "Wedding completed"
-              : "Your wedding details"
-          : "Your wedding space is ready. Let’s make every moment count."}
+        Your wedding space is ready. Let’s make every moment count.
       </p>
       <section className="my-8 rounded-xl overflow-hidden bg-card shadow-sm border border-border">
         <div className="relative h-44 sm:h-60">
@@ -128,13 +129,7 @@ export function WeddingSummary({
         </div>
       </section>
       <div className="flex flex-col sm:flex-row gap-3 justify-center">
-        {dashboard ? (
-          <ActionLink href="/" variant="outline">
-            Back to homepage
-          </ActionLink>
-        ) : (
-          <ActionLink href="/dashboard">Go to dashboard</ActionLink>
-        )}
+        <ActionLink href="/dashboard">Go to dashboard</ActionLink>
       </div>
     </main>
   );

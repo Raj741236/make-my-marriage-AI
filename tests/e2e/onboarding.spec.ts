@@ -61,6 +61,17 @@ for (const lost of [false, true])
             page.getByRole("heading", { name: "Ramesh Weds Priya" }),
           ).toBeVisible();
           expect(statuses).toEqual([201]);
+          await expect(
+            page.getByRole("heading", {
+              name: "Welcome to your wedding dashboard, Sample Planner!",
+            }),
+          ).toBeVisible();
+          await page.reload();
+          await expect(
+            page.getByRole("heading", {
+              name: "Welcome back, Sample Planner!",
+            }),
+          ).toBeVisible();
           return;
         }
         const noScript = await browser.newPage({
@@ -182,9 +193,62 @@ for (const lost of [false, true])
         await expect(page.getByText("Bengaluru, Karnataka")).toBeVisible();
         await expect(page.getByText("20 May 2028")).toBeVisible();
         await checkLayout();
+        await page.clock.setFixedTime(new Date("2028-05-18T06:00:00Z"));
         await page.getByText("Go to dashboard").click();
         await expect(page).toHaveURL("/dashboard");
         await expect(title).toBeVisible();
+        await expect(
+          page.getByRole("heading", {
+            name: "Welcome to your wedding dashboard, Sample Planner!",
+          }),
+        ).toBeVisible();
+        await expect(
+          page.locator("p").filter({ hasText: "Days to go" }),
+        ).toHaveText("2 Days to go");
+        await expect(page.getByText("Bengaluru, Karnataka")).toBeVisible();
+        await expect(page.getByText("20 May 2028")).toBeVisible();
+        await expect(page.getByText("Telugu", { exact: true })).toBeVisible();
+        const photo = page.locator("main img");
+        await expect
+          .poll(() => photo.evaluate((el: HTMLImageElement) => el.naturalWidth))
+          .toBeGreaterThan(0);
+        for (const width of [320, 390, 768, 1440]) {
+          await page.setViewportSize({ width, height: 840 });
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+          ).toBeLessThanOrEqual(width);
+          const imageBox = await photo.boundingBox();
+          const heading = await title.boundingBox();
+          if (width >= 1024)
+            expect(heading!.x).toBeGreaterThan(
+              imageBox!.x + imageBox!.width - 1,
+            );
+          else
+            expect(heading!.y).toBeGreaterThan(
+              imageBox!.y + imageBox!.height - 1,
+            );
+        }
+        await page.reload();
+        await expect(
+          page.getByRole("heading", { name: "Welcome back, Sample Planner!" }),
+        ).toBeVisible();
+
+        await page.goto("/onboarding/success");
+        await page.getByText("Go to dashboard").click();
+        await expect(
+          page.getByRole("heading", { name: "Welcome back, Sample Planner!" }),
+        ).toBeVisible();
+        for (const [date, message] of [
+          ["2028-05-19", "1 Day to go"],
+          ["2028-05-20", "It’s your wedding day!"],
+          ["2028-05-21", "Wedding date has passed"],
+        ]) {
+          await page.clock.setFixedTime(new Date(date + "T06:00:00Z"));
+          await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+          await expect(
+            page.locator("main p").filter({ hasText: message }),
+          ).toHaveText(message);
+        }
 
         const duplicate = second.waitForResponse(
           (r) =>
@@ -201,17 +265,15 @@ for (const lost of [false, true])
 
         // Hold the dashboard read until logout has revoked its session.
         const revoked = Promise.withResolvers<void>();
-        const readFinished = Promise.withResolvers<void>();
-        await page.route(
-          endpoint,
-          async (route) => {
-            await revoked.promise;
-            const response = await route.fetch();
-            await route.fulfill({ response });
-            readFinished.resolve();
-          },
-          { times: 1 },
-        );
+        const readStarted = Promise.withResolvers<void>();
+        const readFinished = Promise.withResolvers<number>();
+        await page.route(endpoint, async (route) => {
+          readStarted.resolve();
+          await revoked.promise;
+          const response = await route.fetch();
+          await route.fulfill({ response });
+          readFinished.resolve(response.status());
+        });
         await page.route(
           "**/api/v1/auth/logout",
           async (route) => {
@@ -222,16 +284,20 @@ for (const lost of [false, true])
           },
           { times: 1 },
         );
-        const lateRead = page.waitForResponse(endpoint);
         await page.goto("/onboarding/create");
         await expect(page).toHaveURL("/dashboard");
+        await readStarted.promise;
         await expect(page.getByText("Loading your wedding…")).toBeVisible();
         await page.getByRole("button", { name: "Log out" }).click();
-        expect((await lateRead).status()).toBe(401);
+        expect(await readFinished.promise).toBe(401);
         await expect(page).toHaveURL("/");
+        await page.unroute(endpoint);
         await login();
         await expect(page).toHaveURL("/dashboard");
         await expect(title).toBeVisible();
+        await expect(
+          page.getByRole("heading", { name: "Welcome back, Sample Planner!" }),
+        ).toBeVisible();
         const { data } = await (
           await page.request.get("/api/v1/auth/session")
         ).json();

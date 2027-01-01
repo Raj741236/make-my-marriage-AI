@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { LogOut } from "lucide-react";
 
 // Logout owns navigation until this document is replaced or logout fails.
 let loggingOut = false;
@@ -24,7 +25,13 @@ async function refreshIfChanged(csrfToken?: string) {
   );
 }
 
-export function LogoutButton({ csrfToken }: { csrfToken: string }) {
+export function LogoutButton({
+  csrfToken,
+  compact = false,
+}: {
+  csrfToken: string;
+  compact?: boolean;
+}) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
   async function logout() {
@@ -66,11 +73,16 @@ export function LogoutButton({ csrfToken }: { csrfToken: string }) {
       {/* Keep focus inside the mobile menu while the request is pending. */}
       <button
         type="button"
-        className="nav-link cursor-pointer py-2 aria-disabled:cursor-wait"
+        className={`nav-link cursor-pointer py-2 aria-disabled:cursor-wait ${compact ? "inline-flex min-h-11 min-w-11 items-center justify-center gap-2" : ""}`}
         aria-disabled={pending}
         onClick={logout}
       >
-        {pending ? "Logging out…" : "Log out"}
+        {compact && <LogOut size={20} aria-hidden />}
+        <span
+          className={compact && !pending ? "sr-only sm:not-sr-only" : undefined}
+        >
+          {pending ? "Logging out…" : "Log out"}
+        </span>
       </button>
       {error && (
         <p role="alert" className="text-destructive type-body-sm">

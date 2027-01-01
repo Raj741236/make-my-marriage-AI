@@ -52,7 +52,10 @@ export async function submitWedding(input: Wedding, csrfToken: string) {
   });
   switch (response.status) {
     case 201:
-      return { destination: "/onboarding/success" } as const;
+      return {
+        destination: "/onboarding/success",
+        weddingId: z.string().min(1).parse((await response.json()).data.id),
+      } as const;
     case 409:
       return { destination: "/dashboard" } as const;
     case 401:

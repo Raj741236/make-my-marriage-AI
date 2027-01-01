@@ -4,7 +4,12 @@ import { redirect } from "next/navigation";
 
 export const metadata = { title: "Dashboard | Make My Marriage" };
 export default async function Dashboard() {
-  const { membership } = await requireSession();
+  const { membership, user } = await requireSession();
   if (!membership) redirect("/onboarding");
-  return <WeddingSummary weddingId={membership.weddingId} dashboard />;
+  return (
+    <WeddingSummary
+      weddingId={membership.weddingId}
+      dashboardUser={user.name}
+    />
+  );
 }

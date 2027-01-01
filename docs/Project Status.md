@@ -26,7 +26,9 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 3.4** — New accounts open `/onboarding`. Submitting the form saves the wedding and opens a confirmation that survives refresh. Members return to a minimal `/dashboard` showing saved details. Restricted weddings show an unavailable message.
 
-**Next step** — Phase 3.5 covers the dashboard welcome experience and verification. Full dashboard features, photo uploads and invitations remain pending. The earlier authentication review follow-ups remain open.
+**Phase 3.5** — The responsive dashboard greets the signed-in user and shows saved wedding details and a countdown in the wedding timezone. The shared Stitch photograph is a placeholder.
+
+**Next step** — Phase 4.1 covers the Stitch designs for partner invitations, family approval and member management. Phase 5 covers ceremonies and events. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
 
 ## Milestone history
 
@@ -225,3 +227,9 @@ Six focused headed Chrome tests passed, including duplicate tabs, lost confirmat
 ### 24. Gmail SMTP for development
 
 2027-01-01 — Verified a live password reset through the dedicated Gmail sender. All eight email tests passed. SES remains available and browser tests use Mailpit.
+
+### 25. Dashboard welcome — Phase 3.5
+
+2027-01-01 — Implemented personalized greetings, responsive wedding details and a calendar-day countdown. The local 512 × 279 Stitch photo may appear soft on large displays. Two headed Chrome tests passed with dashboard checks at 320, 390, 768 and 1440px, including refresh, returning login, logout and restricted access. Countdown boundary tests, focused ESLint and TypeScript passed.
+
+The first greeting now follows confirmed creation, including recovery from a lost response. Headed tests verified that revisiting confirmation does not repeat it and used fixed dates for plural, singular, wedding-day and past countdowns.

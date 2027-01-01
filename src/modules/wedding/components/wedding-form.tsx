@@ -95,6 +95,14 @@ function CoupleDetails() {
   );
 }
 
+function markCreated(weddingId: string) {
+  try {
+    sessionStorage.setItem("welcomeWedding", weddingId);
+  } catch {
+    // Storage is optional and must never interrupt creation.
+  }
+}
+
 export function WeddingForm({ csrfToken }: { csrfToken: string }) {
   const busy = useRef(false);
   const uncertain = useRef(false);
@@ -123,6 +131,7 @@ export function WeddingForm({ csrfToken }: { csrfToken: string }) {
         uncertain.current = false;
         return false;
       }
+      if (saved !== "login") markCreated(saved.id);
       redirectUnlessLoggingOut(saved === "login" ? "/login" : "/dashboard");
       return true;
     } catch {
@@ -145,6 +154,8 @@ export function WeddingForm({ csrfToken }: { csrfToken: string }) {
       }
       const result = await submitWedding(input, csrfToken);
       if (result.destination) {
+        if (result.destination === "/onboarding/success")
+          markCreated(result.weddingId);
         redirectUnlessLoggingOut(result.destination);
         leaving = true;
         return;
