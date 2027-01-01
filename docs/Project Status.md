@@ -10,6 +10,8 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 2.2.4** — [Login and logout](features/Login.md) use real credentials and database-backed sessions in development and testing. The homepage shows the signed-in name and logout action. A new login replaces the previous session.
 
+**Development email** — [Gmail SMTP](features/Recovery.md#gmail-smtp-for-development) supports recovery for registered addresses without individual AWS setup. The recipient confirmed delivery and a successful password reset.
+
 **Phase 2.3.2** — [Password recovery](features/Recovery.md) works in development and testing. Visitors can request a link, read it in local Mailpit, reset their password and sign in again.
 
 **Phase 2.3.3C** — Password recovery supports Mailpit and opt-in [Amazon SES sandbox delivery](features/Recovery.md#amazon-ses-sandbox). Local delivery defaults to Mailpit and browser tests enforce it. The SDK successfully assumed the restricted role.
@@ -219,3 +221,7 @@ Focused headed Chrome testing passed at 360px and 1440px, covering the signed-ou
 2026-12-31 — Connected creation, confirmation and the dashboard to the wedding API. Session reads now include current membership. Protected pages redirect according to membership, and a late dashboard response no longer overrides logout.
 
 Six focused headed Chrome tests passed, including duplicate tabs, lost confirmation after a committed write, restricted access, returning login and logout during a pending read. Focused ESLint and TypeScript passed.
+
+### 24. Gmail SMTP for development
+
+2027-01-01 — Verified a live password reset through the dedicated Gmail sender. All eight email tests passed. SES remains available and browser tests use Mailpit.

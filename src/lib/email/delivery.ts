@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { prepareGmail } from "./gmail.ts";
 import { prepareMailpit } from "./mailpit.ts";
 import { prepareSes } from "./ses.ts";
 import { recoveryMessage } from "./templates.ts";
@@ -25,7 +26,7 @@ export async function prepareRecoveryMail(
     !["localhost", "127.0.0.1"].includes(url.hostname) ||
     !z.email().safeParse(address).success ||
     /[\r\n]/.test(from) ||
-    (provider !== "mailpit" && provider !== "ses") ||
+    !["mailpit", "ses", "gmail"].includes(provider) ||
     (provider === "ses" && address.endsWith(".test"))
   ) {
     throw Error("Invalid recovery email configuration.");
@@ -35,7 +36,9 @@ export async function prepareRecoveryMail(
     const send =
       provider === "ses"
         ? await prepareSes(resolveCredentials)
-        : await prepareMailpit();
+        : provider === "gmail"
+          ? await prepareGmail(address)
+          : await prepareMailpit();
     return async (to, token) => {
       try {
         if (!z.email().safeParse(to).success) throw Error();

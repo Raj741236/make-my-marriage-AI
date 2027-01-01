@@ -4,6 +4,16 @@ See the [authentication regression and security review](../testing/Authenticatio
 
 Follow the [local setup](../../README.md#password-recovery-with-mailpit) first. Mailpit is a development inbox. Anyone who can read it can use the links. Use fictional accounts only.
 
+## Gmail SMTP for development
+
+Use one dedicated Gmail sender for password resets and password change confirmations. Recipients need only a registered app account. No AWS identity setup is involved.
+
+1. Enable 2-Step Verification on the sender and create a [Google app password](https://myaccount.google.com/apppasswords).
+2. In the ignored `.env.local`, set `EMAIL_PROVIDER=gmail`, set `EMAIL_FROM="Make My Marriage <your-sender@gmail.com>"` and save the app password as `GMAIL_APP_PASSWORD`. Keep it private. Never use the account's normal password.
+3. Restart the development server. Request a fresh link through Forgot password. Open it on the computer running the app because the link uses localhost.
+
+The app verifies the [Gmail SMTP connection](https://developers.google.com/workspace/gmail/imap/imap-smtp) over TLS on port 465. If authentication fails, check the sender and [app password settings](https://support.google.com/accounts/answer/185833). There is no automatic fallback. To switch back to SES, restore the SES provider and verified sender settings below. Browser tests still use Mailpit.
+
 ## Amazon SES sandbox
 
 Use only a mailbox you control. Both sender and recipient must be verified in the Mumbai sandbox. For a single-mailbox test, register the verified sender as the development account. Open the reset link on the machine running the local app.
@@ -40,4 +50,4 @@ Invalid, replaced, expired or consumed links return 410 during validation. Reset
 
 A random 32-byte token travels in the email URL fragment and then in a POST body. MongoDB stores only the SHA-256 digest in `recovery_tokens`, with one record per user. The server checks the 15-minute expiry independently of TTL cleanup. Password replacement through the Argon2id credential service, token consumption and session deletion share one MongoDB transaction. A successful reset does not automatically sign the user in.
 
-A failed Mailpit or SES preflight returns 503. If the provider rejects the send or the application cannot confirm acceptance, the service revokes that digest. A notification failure after commit cannot undo a password change. Background work uses Next.js after and has no durable retry queue. Local rate limits reset on restart. Production requires a trusted HTTPS origin, production database configuration, a deployment role, production SES access, abuse controls shared across instances and monitored delivery.
+A failed email provider preflight returns 503. If the provider rejects the send or the application cannot confirm acceptance, the service revokes that digest. A notification failure after commit cannot undo a password change. Background work uses Next.js after and has no durable retry queue. Local rate limits reset on restart. Production requires a trusted HTTPS origin, production database configuration, a deployment role, production SES access, abuse controls shared across instances and monitored delivery.

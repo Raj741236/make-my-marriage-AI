@@ -78,6 +78,42 @@ test("SES uses a verified temporary role, one recipient, UTF-8 and the same rese
   }
 });
 
+test("Gmail authenticates one sender and sends to different recipients without AWS", async (t) => {
+  const { resolve, smtp } = setup(t);
+  Object.assign(process.env, {
+    EMAIL_PROVIDER: "gmail",
+    EMAIL_FROM: "Make My Marriage <sender@gmail.com>",
+    GMAIL_APP_PASSWORD: "abcd efgh ijkl mnop",
+  });
+  const send = await prepareRecoveryMail(resolve);
+  const { host, port, secure, auth } = smtp.mock.calls[0].arguments[0];
+  assert.equal(host, "smtp.gmail.com");
+  assert.equal(port, 465);
+  assert.equal(secure, true);
+  assert.deepEqual(auth, { user: "sender@gmail.com", pass: "abcdefghijklmnop" });
+  const sent = [];
+  smtp.mock.calls[0].result.sendMail = async (message) => sent.push(message.to);
+  await send(recipient, token);
+  await send("second@example.org");
+  assert.deepEqual(sent, [recipient, "second@example.org"]);
+  assert.equal(resolve.mock.callCount(), 0);
+});
+
+test("Gmail requires an app password and stays off in automated browser tests and production", async (t) => {
+  const { smtp } = setup(t);
+  process.env.EMAIL_PROVIDER = "gmail";
+  process.env.EMAIL_FROM = "sender@gmail.com";
+  delete process.env.GMAIL_APP_PASSWORD;
+  await assert.rejects(prepareRecoveryMail());
+  process.env.GMAIL_APP_PASSWORD = "abcdefghijklmnop";
+  process.env.MMM_E2E = "1";
+  await assert.rejects(prepareRecoveryMail());
+  process.env.MMM_E2E = "0";
+  process.env.NODE_ENV = "production";
+  await assert.rejects(prepareRecoveryMail());
+  assert.equal(smtp.mock.callCount(), 0);
+});
+
 test("Mailpit is the local default and never resolves AWS credentials", async (t) => {
   const { resolve, smtp, ses } = setup(t);
   delete process.env.EMAIL_PROVIDER;
