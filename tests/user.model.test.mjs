@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { hash, verify } from "argon2";
 import mongoose from "mongoose";
 import { getUserModel } from "../src/modules/auth/models/user.model.ts";
+import { sessionModel } from "../src/modules/auth/models/session.model.ts";
 import {
   registerUser,
   changePassword,
@@ -16,6 +17,28 @@ const input = {
   email: " Example@Example.com ",
   password: "sample registration password",
 };
+
+test("development reload replaces pre-version auth models only once", async (t) => {
+  const db = mongoose.createConnection();
+  const previous = process.env.NODE_ENV;
+  t.after(async () => {
+    if (previous === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previous;
+    await db.close();
+  });
+  process.env.NODE_ENV = "development";
+  t.mock.method(mongoose.Model, "init", async function () {
+    return this;
+  });
+  db.model("User", new mongoose.Schema({ name: String }));
+  db.model("Session", new mongoose.Schema({ userId: String }));
+  const CurrentUser = getUserModel(db);
+  const CurrentSession = await sessionModel(db);
+  assert.equal(new CurrentUser().credentialVersion, 0);
+  assert.ok(CurrentSession.schema.path("credentialVersion").isRequired);
+  assert.equal(getUserModel(db), CurrentUser);
+  assert.equal(await sessionModel(db), CurrentSession);
+});
 
 test("model applies the shared Unicode and email boundaries on direct writes", async () => {
   const passwordHash = await hash(input.password);

@@ -8,7 +8,7 @@ Phase 2.2.4 runs against MongoDB Atlas for development and testing. Use a fictio
 
 1. Follow the [local setup](../../README.md#local-mongodb-atlas-setup) and start `npm run dev`. Open the configured application origin, normally `http://localhost:3000`.
 2. Register an account. Registration creates the user only. Select **Log in** on the homepage and use the same email and password.
-3. The homepage displays your name. Refresh the page. Opening `/login` or `/register` with an active session returns you to the homepage.
+3. New accounts open `/onboarding`. Existing members open `/dashboard`. Opening `/login` or `/register` with an active session follows the same rule. A restricted wedding displays an unavailable message and the user keeps their membership.
 4. Sign in from a second browser profile. The first session loses access on its next check. Reload or refocus the old tab to refresh the header.
 5. Select **Log out** in the header or mobile menu. You can sign in again. See [password recovery](Recovery.md) to reset a forgotten password.
 
@@ -24,7 +24,7 @@ All endpoints use `/api/v1/auth`. Responses use `Cache-Control: no-store` and a 
 | GET `/session`  | Current cookie                                             | 200, session context or 401 for absent, expired or replaced sessions |
 | POST `/logout`  | Current cookie and `X-CSRF-Token` from the session context | 204, matching session removed and cookie expired                     |
 
-The session context contains `user.id`, `user.name`, `membership`, `session.absoluteExpiresAt` and `csrfToken`. Membership remains null until workspace membership exists. Login alone grants no wedding access. The opaque browser credential is excluded from the JSON body.
+The session context contains `user.id`, `user.name`, `membership`, `session.absoluteExpiresAt` and `csrfToken`. Login and session reads look up the current membership. It is null for unassigned accounts and contains `weddingId` and `role` for members. The wedding API separately enforces read access and lifecycle restrictions. The opaque browser credential is excluded from the JSON body.
 
 The [login schema](../../src/modules/auth/schemas/login.ts) trims and lowercases the email and limits it to 254 characters. It accepts a nonempty password up to the registration limit of 128 UTF-16 code units, without trimming or truncation. The server verifies Argon2id hashes. Missing users and incorrect passwords share the same 401 response. The form masks passwords on submission, keeps entries on failure and clears the password before redirecting on success. A network interruption may occur after the server accepts login. Refresh to check the session before retrying.
 

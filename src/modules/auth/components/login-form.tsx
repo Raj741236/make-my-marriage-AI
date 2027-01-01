@@ -108,15 +108,15 @@ export function LoginForm() {
             await handleSubmit(async (values) => {
               if (controller.signal.aborted) return;
               setPending(true);
-              const message = await submitLogin(values, controller.signal);
+              const result = await submitLogin(values, controller.signal);
               if (controller.signal.aborted) return;
-              if (message) {
-                setError(message);
+              if (typeof result === "string") {
+                setError(result);
                 setPending(false);
                 return;
               }
               resetField("password");
-              window.location.replace("/");
+              window.location.replace(result.destination);
             })(event);
           } catch {
             if (!controller.signal.aborted) {

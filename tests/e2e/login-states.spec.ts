@@ -16,7 +16,7 @@ async function prepare(
   return mock;
 }
 
-test("login masks passwords, sends one normalized request and redirects home", async ({
+test("login masks passwords, sends one normalized request and redirects to onboarding", async ({
   page,
 }) => {
   const mock = await prepare(page, "Test@Example.COM", 200);
@@ -47,7 +47,7 @@ test("login masks passwords, sends one normalized request and redirects home", a
   expect(mock.calls[0].email).toBe("test@example.com");
   expect(mock.calls[0].password === password).toBe(true);
   mock.release();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/onboarding");
   expect(mock.calls.length).toBe(1);
 });
 
@@ -88,7 +88,7 @@ test("login recovers from network failure and waits for manual retry", async ({
   expect(mock.calls.length).toBe(1);
   mock.release(1);
   await submit.click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/onboarding");
   expect(mock.calls.length).toBe(2);
 });
 

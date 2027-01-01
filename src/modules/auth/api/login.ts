@@ -20,7 +20,9 @@ export async function submitLogin(
         typeof body.data?.user?.id === "string" &&
         body.data.user.id
       )
-        return null;
+        return {
+          destination: body.data.membership ? "/dashboard" : "/onboarding",
+        };
       throw new Error("Unexpected login response");
     }
     case 401:

@@ -126,6 +126,16 @@ userSchema.pre("insertMany", rejectUnsupportedWrite);
 export type User = InferSchemaType<typeof userSchema>;
 
 export function getUserModel(connection: Connection): Model<User> {
+  // Development hot reload can retain the model compiled before credential
+  // versioning. Recompile the model without touching the stored documents.
+  const cached = connection.models.User;
+  if (
+    process.env.NODE_ENV === "development" &&
+    cached &&
+    !cached.schema.path("credentialVersion")
+  ) {
+    connection.deleteModel("User");
+  }
   return connection.models.User
     ? connection.model<User>("User")
     : connection.model("User", userSchema);

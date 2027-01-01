@@ -111,7 +111,7 @@ test("keyboard navigation reveals an enlarged focus outline beyond the scroll ma
   await checkFocus(password);
 });
 
-test("keyboard-only login corrects invalid credentials and redirects home", async ({
+test("keyboard-only login corrects invalid credentials and redirects to onboarding", async ({
   page,
 }) => {
   await page.goto("/login");
@@ -139,7 +139,7 @@ test("keyboard-only login corrects invalid credentials and redirects home", asyn
   await page.keyboard.type("test@example.com");
   await expect(banner).toHaveCount(0);
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/onboarding");
   expect(mock.calls.map((c) => c.email)).toEqual([
     "invalid@example.com",
     "test@example.com",

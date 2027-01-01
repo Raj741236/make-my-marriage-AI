@@ -19,7 +19,7 @@ The public landing page runs without database credentials. At `/register`, succe
 
 ### Login and logout
 
-Register a fictional account, then open `/login` and sign in with the same credentials. The homepage shows your name and **Log out**. Reload to check persistence. Signing in from another browser replaces the old session. On narrow screens, open the navigation menu to sign out. Select **Forgot password?** to recover the account.
+Register a fictional account, then open `/login` and sign in with the same credentials. New accounts open `/onboarding`. Select **Create my wedding**, complete both steps and submit once to save a real development wedding. Reload the confirmation page to see the saved details. Unsaved drafts are cleared on refresh. Members sign in to `/dashboard`. Each account can belong to one wedding. Signing in from another browser replaces the old session. Select **Forgot password?** to recover the account.
 
 ## Password recovery with Mailpit
 
@@ -68,6 +68,7 @@ Use `X-Request-Id` for troubleshooting. Errors include the same `requestId` and 
 Install dependencies with `npm ci`, have Google Chrome installed and run `npx playwright install firefox webkit` for the additional browser engines. Run commands from the repository root. The full suite needs Mailpit and a dedicated `mmm_test_user` connection to `mmm_test` in `.env.test.local` for live registration, session and recovery tests.
 
 - `npm run test:e2e:validation` runs browser checks without reading database credentials or connecting to Atlas.
+- `npm run test:e2e -- --headed --project=chrome onboarding.spec.ts` checks wedding creation, recovery after a lost response and membership routing using temporary accounts in `mmm_test`.
 - `npm run test:e2e:errors` simulates HTTP and network failures without Atlas. Playwright advances browser time to check the 20-second timeout, the four-second retry delay and a 30-second window without automatic retries.
 - `npm run test:e2e:db` runs the Chrome tests that write to `mmm_test`. To watch just these tests with slowed actions, use `npm run test:e2e:headed -- registration-database.spec.ts registration.spec.ts`.
 - `npm run test:e2e:responsive` checks login and registration layouts from 320px through 1920px, including breakpoint boundaries, 200% text size and desktop-only photograph requests. Empty-form screenshots under `test-results/` last until the next run.

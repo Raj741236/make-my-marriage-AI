@@ -1,12 +1,13 @@
 "use client";
 import { useState, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { readWedding, submitWedding } from "../api/wedding";
 import Link from "next/link";
 import { FormProvider, useForm, useFormContext } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, ArrowLeft } from "lucide-react";
 import { FormField } from "@/components/ui/form-field";
 import { Button } from "@/components/ui/button";
+import { redirectUnlessLoggingOut } from "@/modules/auth/components/logout-button";
 import { weddingSchema, type Wedding } from "../schemas/wedding";
 import { Panel, Intro } from "./panel";
 import { WeddingDetails } from "./wedding-details";
@@ -94,21 +95,79 @@ function CoupleDetails() {
   );
 }
 
-export function WeddingForm() {
-  const router = useRouter();
+export function WeddingForm({ csrfToken }: { csrfToken: string }) {
+  const busy = useRef(false);
+  const uncertain = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState("");
   const [details, setDetails] = useState(false);
   const {
     trigger,
     handleSubmit,
+    setError,
     formState: { isReady, isSubmitting },
   } = useFormContext<Wedding>();
   const progress = useRef<HTMLDivElement>(null);
   function changeStep(next: boolean) {
+    setMessage("");
     setDetails(next);
     requestAnimationFrame(() => {
       progress.current?.focus({ preventScroll: true });
       window.scrollTo({ top: 0, behavior: "instant" });
     });
+  }
+  async function checkSaved() {
+    try {
+      const saved = await readWedding();
+      if (saved === "unavailable") {
+        uncertain.current = false;
+        return false;
+      }
+      redirectUnlessLoggingOut(saved === "login" ? "/login" : "/dashboard");
+      return true;
+    } catch {
+      setMessage(
+        "We couldn’t confirm whether your wedding was saved. Try again to check before resubmitting.",
+      );
+      return false;
+    }
+  }
+
+  async function save(input: Wedding) {
+    setPending(true);
+    setMessage("");
+    let leaving = false;
+    try {
+      // After a lost response, confirm the previous write before any retry.
+      if (uncertain.current) {
+        leaving = await checkSaved();
+        if (leaving || uncertain.current) return;
+      }
+      const result = await submitWedding(input, csrfToken);
+      if (result.destination) {
+        redirectUnlessLoggingOut(result.destination);
+        leaving = true;
+        return;
+      }
+      if (
+        result.fields?.some(({ field }) =>
+          ["brideName", "groomName", "title"].includes(field),
+        )
+      )
+        changeStep(false);
+      for (const { field, message } of result.fields ?? [])
+        setError(field, { type: "server", message });
+      setMessage(result.message);
+    } catch {
+      uncertain.current = true;
+      leaving = await checkSaved();
+      if (!uncertain.current)
+        setMessage(
+          "We couldn’t confirm creation. Check your connection and try again.",
+        );
+    } finally {
+      if (!leaving) setPending(false);
+    }
   }
   const back =
     "type-label-lg flex items-center justify-center min-h-12 gap-2 nav-link cursor-pointer";
@@ -135,26 +194,33 @@ export function WeddingForm() {
       <form
         method="post"
         noValidate
-        onSubmit={
-          details
-            ? handleSubmit(() => router.push("/onboarding/success"))
-            : async (event) => {
-                event.preventDefault();
-                if (
-                  await trigger(["brideName", "groomName", "title"], {
-                    shouldFocus: true,
-                  })
-                )
-                  changeStep(true);
-              }
-        }
+        aria-busy={pending}
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (busy.current || pending) return;
+          busy.current = true;
+          try {
+            if (details) await handleSubmit(save)(event);
+            else if (
+              await trigger(["brideName", "groomName", "title"], {
+                shouldFocus: true,
+              })
+            )
+              changeStep(true);
+          } finally {
+            busy.current = false;
+          }
+        }}
       >
-        <noscript>Enable JavaScript to preview your wedding.</noscript>
-        <fieldset disabled={!isReady} className="min-w-0">
+        <noscript>Enable JavaScript to create your wedding.</noscript>
+        <span role="status" className="sr-only">
+          {pending ? "Creating your wedding…" : ""}
+        </span>
+        <fieldset disabled={!isReady || pending} className="min-w-0">
           {details ? <WeddingDetails /> : <CoupleDetails />}
-          {details && (
-            <p className="mt-5 type-body-sm text-muted-foreground">
-              Preview only. Your wedding won’t be saved yet.
+          {message && (
+            <p role="alert" className="mt-5 type-body-sm text-destructive">
+              {message}
             </p>
           )}
           <div className="mt-7 flex flex-col-reverse sm:flex-row sm:justify-between gap-3">
@@ -174,7 +240,11 @@ export function WeddingForm() {
               </Link>
             )}
             <Button type="submit" disabled={isSubmitting}>
-              {details ? "Preview my wedding" : "Continue"}
+              {pending
+                ? "Creating your wedding…"
+                : details
+                  ? "Create my wedding"
+                  : "Continue"}
               <ArrowRight size={18} />
             </Button>
           </div>

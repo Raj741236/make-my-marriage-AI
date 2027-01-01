@@ -61,7 +61,7 @@ async function checkStaleTab(page: Page, email: string, password: string) {
     await second.locator("#email").fill(email);
     await second.locator("#password").fill(password);
     await second.getByRole("button", { name: "Log in" }).click();
-    await expect(second).toHaveURL("/");
+    await expect(second).toHaveURL("/onboarding");
     await page.bringToFront();
     const logout = page.getByRole("button", { name: "Log out" });
     const rejected = page.waitForResponse("**/api/v1/auth/logout");
@@ -88,7 +88,8 @@ async function login(page: Page, email: string, password: string) {
   await page.locator("#email").fill(email.toUpperCase());
   await page.locator("#password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/onboarding");
+  await page.goto("/");
   await expect(
     page.locator("header").getByText("Hi, Sample Planner").first(),
   ).toBeVisible();
@@ -133,8 +134,9 @@ export async function checkAuthentication(
   await expect(page.getByRole("button", { name: "Log out" })).toBeEnabled();
   for (const url of ["/login", "/register"]) {
     await page.goto(url);
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/onboarding");
   }
+  await page.goto("/");
   const headers = { origin, "X-MMM-Request": "1" };
   expect((await first.request.post(api + "logout", { headers })).status()).toBe(
     403,

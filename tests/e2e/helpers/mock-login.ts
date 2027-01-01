@@ -10,6 +10,14 @@ export async function mockLogin(
   page: Page,
   ...responses: (number | "abort")[]
 ) {
+  // A simulated login has no real cookie. Intercept the destination document.
+  if (responses.includes(200))
+    await page.route("**/onboarding", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: "<main>Onboarding</main>",
+      }),
+    );
   const steps = responses.map(() => Promise.withResolvers<void>());
   const calls: { email: string; password: string }[] = [];
   await page.route(loginUrl, async (route) => {
@@ -22,7 +30,13 @@ export async function mockLogin(
       headers: { "Retry-After": "60" },
       json:
         status === 200
-          ? { success: true, data: { user: { id: "sample", name: "Sample" } } }
+          ? {
+              success: true,
+              data: {
+                membership: null,
+                user: { id: "sample", name: "Sample" },
+              },
+            }
           : { success: false },
     });
   });

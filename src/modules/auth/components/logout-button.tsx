@@ -1,6 +1,14 @@
 "use client";
 import { useState, useEffect } from "react";
 
+// Logout owns navigation until this document is replaced or logout fails.
+let loggingOut = false;
+let deferredPath: string | undefined;
+export function redirectUnlessLoggingOut(path: string) {
+  if (loggingOut) deferredPath = path;
+  else window.location.replace(path);
+}
+
 async function refreshIfChanged(csrfToken?: string) {
   const response = await fetch("/api/v1/auth/session", {
     cache: "no-store",
@@ -20,7 +28,8 @@ export function LogoutButton({ csrfToken }: { csrfToken: string }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
   async function logout() {
-    if (pending) return;
+    if (loggingOut) return;
+    loggingOut = true;
     setPending(true);
     setError(false);
     try {
@@ -43,6 +52,11 @@ export function LogoutButton({ csrfToken }: { csrfToken: string }) {
       }
       throw new Error();
     } catch {
+      loggingOut = false;
+      if (deferredPath) {
+        window.location.replace(deferredPath);
+        deferredPath = undefined;
+      }
       setError(true);
       setPending(false);
     }
@@ -72,7 +86,9 @@ export function SessionRefresh({ csrfToken }: { csrfToken?: string }) {
   useEffect(() => {
     async function refresh() {
       try {
-        if (await refreshIfChanged(csrfToken)) window.location.reload();
+        if (loggingOut) return;
+        if ((await refreshIfChanged(csrfToken)) && !loggingOut)
+          window.location.reload();
       } catch {
         /* A temporary outage does not imply logout. */
       }

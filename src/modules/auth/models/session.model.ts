@@ -22,6 +22,14 @@ schema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 type Session = InferSchemaType<typeof schema>;
 export async function sessionModel(db: Connection) {
+  const cached = db.models.Session;
+  if (
+    process.env.NODE_ENV === "development" &&
+    cached &&
+    !cached.schema.path("credentialVersion")
+  ) {
+    db.deleteModel("Session");
+  }
   const model: Model<Session> = db.models.Session
     ? db.model<Session>("Session")
     : db.model("Session", schema);

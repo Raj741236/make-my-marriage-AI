@@ -5,7 +5,8 @@ import { LoginForm } from "@/modules/auth/components/login-form";
 export const metadata = { title: "Log in | Make My Marriage" };
 
 export default async function LoginPage() {
-  if (await pageSession()) redirect("/");
+  const session = await pageSession();
+  if (session) redirect(session.membership ? "/dashboard" : "/onboarding");
   return (
     <>
       <h1 className="type-headline-md lg:text-4xl lg:leading-[2.75rem]">

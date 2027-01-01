@@ -4,7 +4,7 @@ import {
   randomBytes,
   timingSafeEqual,
 } from "node:crypto";
-import type { Connection } from "mongoose";
+import { Types, type ClientSession, type Connection } from "mongoose";
 import { sessionModel } from "../models/session.model.ts";
 import { getUserModel } from "../models/user.model.ts";
 import { ApiError } from "../../../lib/api/errors.ts";
@@ -49,14 +49,25 @@ export function checkCsrf(token: string, value: string | null) {
   )
     throw new ApiError("FORBIDDEN");
 }
-function context(
+async function context(
+  db: Connection,
   token: string,
   user: { id: string; name: string },
   absoluteExpiresAt: Date,
+  session?: ClientSession,
 ) {
+  // Membership can change while the cookie remains valid.
+  const member = await db
+    .collection("memberships")
+    .findOne(
+      { userId: new Types.ObjectId(user.id) },
+      { projection: { weddingId: 1, role: 1 }, session },
+    );
   return {
     user,
-    membership: null,
+    membership: member
+      ? { weddingId: member.weddingId.toString(), role: member.role }
+      : null,
     session: { absoluteExpiresAt: absoluteExpiresAt.toISOString() },
     csrfToken: csrf(token),
   };
@@ -80,7 +91,7 @@ export async function startSession(
     absoluteExpiresAt,
   };
   // A delayed login must not overwrite a newer credential's session.
-  await db.transaction(async (session) => {
+  const data = await db.transaction(async (session) => {
     const current = await getUserModel(db)
       .findById(user.id)
       .select("credentialVersion")
@@ -92,11 +103,15 @@ export async function startSession(
       upsert: true,
       runValidators: true,
     });
+    return context(
+      db,
+      token,
+      { id: user.id, name: user.name },
+      absoluteExpiresAt,
+      session,
+    );
   });
-  return {
-    token,
-    data: context(token, { id: user.id, name: user.name }, absoluteExpiresAt),
-  };
+  return { token, data };
 }
 export function validToken(token: string | undefined): token is string {
   return !!token && /^[A-Za-z0-9_-]{43}$/.test(token);
@@ -129,6 +144,7 @@ export async function currentSession(db: Connection, token: string) {
   });
   if (!result.matchedCount) return null;
   return context(
+    db,
     token,
     { id: user._id.toString(), name: user.name },
     record.absoluteExpiresAt,

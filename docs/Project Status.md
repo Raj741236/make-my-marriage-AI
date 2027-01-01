@@ -18,11 +18,13 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 2.3.3E** — The [authentication regression and security review](testing/Authentication%20Test%20Report.md) is complete for development. All 295 Playwright cases passed across the full run and focused reruns. All 44 offline and Atlas tests passed.
 
-**Phase 3.2** — Signed-in users can select **Plan your wedding** on the homepage to open `/onboarding`. The two-step form and summary are a frontend preview. Refreshing the page clears the draft. No wedding or membership is saved.
+**Phase 3.2** — The two-step onboarding form collects the couple’s details, date, Indian location and tradition. Refreshing before submission clears the draft.
 
 **Phase 3.3** — The [wedding API](API%20Design.md#m02---wedding-workspace-management) can create and retrieve a signed-in user's wedding. Creation saves the active wedding, creator membership and unpublished website settings together.
 
-**Next step** — Phase 3.4 will connect the preview form to the API and route returning members to their wedding. The dashboard, photo uploads and invitations remain pending. The earlier authentication review follow-ups remain open.
+**Phase 3.4** — New accounts open `/onboarding`. Submitting the form saves the wedding and opens a confirmation that survives refresh. Members return to a minimal `/dashboard` showing saved details. Restricted weddings show an unavailable message.
+
+**Next step** — Phase 3.5 covers the dashboard welcome experience and verification. Full dashboard features, photo uploads and invitations remain pending. The earlier authentication review follow-ups remain open.
 
 ## Milestone history
 
@@ -211,3 +213,9 @@ Focused headed Chrome testing passed at 360px and 1440px, covering the signed-ou
 ### 22. Wedding models and API — Phase 3.3
 
 2026-12-31 — Implemented authenticated POST and GET at `/api/v1/wedding`. Unique membership and administrator slot indexes protect the shared workspace. Fixed a rollback error so concurrent submissions return one 201 and one 409 with a single wedding. GET enforces lifecycle restrictions and unsupported methods return 405 before authentication. All seven tests reported by `npm run test:wedding:atlas` passed against `mmm_test`, along with focused ESLint and TypeScript checks. The frontend still previews drafts only.
+
+### 23. Wedding frontend integration — Phase 3.4
+
+2026-12-31 — Connected creation, confirmation and the dashboard to the wedding API. Session reads now include current membership. Protected pages redirect according to membership, and a late dashboard response no longer overrides logout.
+
+Six focused headed Chrome tests passed, including duplicate tabs, lost confirmation after a committed write, restricted access, returning login and logout during a pending read. Focused ESLint and TypeScript passed.
