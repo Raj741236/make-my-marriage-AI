@@ -1,4 +1,5 @@
 import { requireSession } from "@/modules/auth/page-session";
+import { SessionRefresh } from "@/modules/auth/components/logout-button";
 import { redirect } from "next/navigation";
 import { connectDatabase } from "@/lib/db";
 import { recipientStatus } from "@/modules/team/services/recipient";
@@ -8,12 +9,17 @@ export default async function OnboardingLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, membership } = await requireSession();
+  const { user, membership, csrfToken } = await requireSession();
   if (
     !membership &&
     (await recipientStatus(await connectDatabase(), user.id)).state ===
       "pending_approval"
   )
     redirect("/pending-approval");
-  return <WeddingDraft key={user.id}>{children}</WeddingDraft>;
+  return (
+    <>
+      <SessionRefresh csrfToken={csrfToken} membership={membership} />
+      <WeddingDraft key={user.id}>{children}</WeddingDraft>
+    </>
+  );
 }

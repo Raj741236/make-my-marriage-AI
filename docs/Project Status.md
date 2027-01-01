@@ -34,9 +34,11 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 4.4** — Both admins can invite family managers, list and filter invitations, resend eligible links and cancel unclaimed invitations through the API. Live family email delivery remains unverified.
 
-**Phase 4.5** — Email invitations resume through registration, login and account switching in the same tab. Partners join directly as the second admin. Family members can check approval at `/pending-approval`. The approval service exists but the admin endpoints and screens are pending.
+**Phase 4.5** — Email invitations resume through registration, login and account switching in the same tab. Partners join directly as the second admin. Family members can check approval at `/pending-approval`.
 
-**Next step** — Phase 4.6 covers administrator approval, rejection and member removal APIs. Team management screens follow in Phase 4.7. Phase 5 covers ceremonies and events. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
+**Phase 4.6** — Both admins can approve or reject family requests and remove managers through the API. Members can view the team roster. Only admins see email addresses. Task unassignment awaits the task module.
+
+**Next step** — Phase 4.7 covers team management screens and API integration. Phase 5 covers ceremonies and events. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
 
 ## Milestone history
 
@@ -259,3 +261,9 @@ The first greeting now follows confirmed creation, including recovery from a los
 2027-01-01 — Added invitation preview, explicit acceptance, status checks and [Postman examples](postman/InvitationAcceptance.postman_collection.json). One headed Chrome journey passed with Mailpit and temporary Atlas accounts. It covered partner registration, lost-response recovery, mobile account switching, pending access restrictions and manager access after service-level approval. All 11 Atlas checks, focused lint and TypeScript passed. Live delivery and admin controls remain untested.
 
 Phase 4.5 follow-up — Family acceptance and wedding creation now coordinate on the same account inside their transactions. Recipients can retry while delivery confirmation is pending without reopening the email. All 13 focused invitation and wedding checks passed, including a concurrent Atlas regression. Headed Chrome verified retry with Mailpit. TypeScript and focused lint passed.
+
+### 30. Administrator approval and member management APIs — Phase 4.6
+
+2027-01-01 — Added the roster, approval, rejection and removal endpoints and [Postman collection](postman/MemberManagement.postman_collection.json). All 18 initial checks in `npm run test:team:atlas` passed, including competing decisions, workspace isolation, immediate access loss and safe reinvitation.
+
+Phase 4.6 follow-up — Roster reads now check the requester before loading profiles. Protected pages recheck membership when revisited. Seven focused member API checks, TypeScript and lint passed. Headed Chrome with Mailpit verified approval and removal with an unchanged session and a simulated focus event. Native tab switching remains unverified.

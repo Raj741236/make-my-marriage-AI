@@ -10,7 +10,9 @@ export function redirectUnlessLoggingOut(path: string) {
   else window.location.replace(path);
 }
 
-async function refreshIfChanged(csrfToken?: string) {
+type Membership = { weddingId: string; role: string } | null;
+
+async function refreshIfChanged(csrfToken?: string, membership?: Membership) {
   const response = await fetch("/api/v1/auth/session", {
     cache: "no-store",
     mode: "same-origin",
@@ -19,9 +21,16 @@ async function refreshIfChanged(csrfToken?: string) {
   });
   if (response.status === 401) return !!csrfToken;
   if (!response.ok) return false;
-  const current = (await response.json())?.data?.csrfToken;
+  const current = (await response.json())?.data;
+  if (typeof current?.csrfToken !== "string" || !current.csrfToken)
+    return false;
+  if (current.csrfToken !== csrfToken) return true;
+  // Public pages and logout only check the session. Null means a signed-in
+  // user who had no membership when this protected page was rendered.
   return (
-    typeof current === "string" && current.length > 0 && current !== csrfToken
+    membership !== undefined &&
+    (current.membership?.weddingId !== membership?.weddingId ||
+      current.membership?.role !== membership?.role)
   );
 }
 
@@ -105,13 +114,24 @@ export function LogoutButton({
   );
 }
 
-// Refresh a restored or background tab when another device replaced its session.
-export function SessionRefresh({ csrfToken }: { csrfToken?: string }) {
+// Use the page's membership because a shared layout can outlive an approval.
+export function SessionRefresh({
+  csrfToken,
+  membership,
+}: {
+  csrfToken?: string;
+  membership?: Membership;
+}) {
   useEffect(() => {
+    let active = true;
     async function refresh() {
       try {
         if (loggingOut) return;
-        if ((await refreshIfChanged(csrfToken)) && !loggingOut)
+        if (
+          (await refreshIfChanged(csrfToken, membership)) &&
+          active &&
+          !loggingOut
+        )
           window.location.reload();
       } catch {
         /* A temporary outage does not imply logout. */
@@ -120,12 +140,18 @@ export function SessionRefresh({ csrfToken }: { csrfToken?: string }) {
     function restored(event: PageTransitionEvent) {
       if (event.persisted) void refresh();
     }
+    function visible() {
+      if (document.visibilityState === "visible") void refresh();
+    }
     window.addEventListener("focus", refresh);
     window.addEventListener("pageshow", restored);
+    document.addEventListener("visibilitychange", visible);
     return () => {
+      active = false;
       window.removeEventListener("focus", refresh);
       window.removeEventListener("pageshow", restored);
+      document.removeEventListener("visibilitychange", visible);
     };
-  }, [csrfToken]);
+  }, [csrfToken, membership]);
   return null;
 }

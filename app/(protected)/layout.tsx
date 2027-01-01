@@ -1,9 +1,6 @@
 import { Logo } from "@/components/branding/logo";
 import { requireSession } from "@/modules/auth/page-session";
-import {
-  LogoutButton,
-  SessionRefresh,
-} from "@/modules/auth/components/logout-button";
+import { LogoutButton } from "@/modules/auth/components/logout-button";
 
 export const metadata = { title: "Plan your wedding | Make My Marriage" };
 
@@ -16,7 +13,6 @@ export default async function Layout({
   const { user, csrfToken } = session;
   return (
     <>
-      <SessionRefresh csrfToken={csrfToken} />
       <header className="border-b border-border/60 bg-card">
         <div className="mx-auto max-w-content flex flex-wrap items-center justify-between gap-2 min-h-16 px-page py-2">
           <Logo />

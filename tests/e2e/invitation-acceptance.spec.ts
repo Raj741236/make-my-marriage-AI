@@ -5,7 +5,6 @@ import { testUri } from "./database";
 import { inbox, messages, clearMail } from "./helpers/mailpit";
 import { registerUser } from "../../src/modules/auth/services/credentials";
 import { createWedding } from "../../src/modules/wedding/services/wedding";
-import { changeInvitation } from "../../src/modules/team/services/invitations";
 
 test("Mailpit invitations resume after authentication and respect approval", async ({
   page,
@@ -164,17 +163,46 @@ test("Mailpit invitations resume after authentication and respect approval", asy
         })
       ).status(),
     ).toBe(409);
-    await changeInvitation(db, admin.id, {
-      type: "approve",
-      inviteId: second.id,
-      tokenVersion: second.tokenVersion,
-    });
+    const adminHeaders = { ...headers, "x-csrf-token": csrf };
+    const approval = await request.post(
+      "/api/v1/member-invites/" + second.id + "/approve",
+      {
+        headers: adminHeaders,
+        data: { tokenVersion: second.tokenVersion },
+      },
+    );
+    expect(approval.status()).toBe(200);
     await page.getByRole("button", { name: "Check status" }).click();
     await page.getByRole("link", { name: "Go to dashboard" }).click();
     await expect(page).toHaveURL("/dashboard");
     expect(
       (await (await page.request.get("/api/v1/wedding")).json()).data.role,
     ).toBe("manager");
+    const title = page.getByRole("heading", { name: fields.title });
+    await expect(title).toBeVisible();
+    const roster = (await (await request.get("/api/v1/members")).json()).data
+      .members;
+    const manager = roster.find(
+      (member: { email: string }) => member.email === family,
+    );
+    const removal = await request.delete("/api/v1/members/" + manager.id, {
+      headers: adminHeaders,
+    });
+    expect(removal.status()).toBe(204);
+    // Playwright keeps background pages focused. Trigger only the focus event,
+    // leaving session validation and navigation to the application.
+    const recheck = page.waitForResponse("**/api/v1/auth/session", {
+      timeout: 15000,
+    });
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    expect((await recheck).status()).toBe(200);
+    await expect(page).toHaveURL("/onboarding");
+    await expect(title).toHaveCount(0);
+    const afterRemoval = (
+      await (await page.request.get("/api/v1/auth/session")).json()
+    ).data;
+    expect(afterRemoval.csrfToken === session.csrfToken).toBe(true);
+    expect(afterRemoval.membership).toBeNull();
   } finally {
     try {
       const ids = await users.distinct("_id", accounts);

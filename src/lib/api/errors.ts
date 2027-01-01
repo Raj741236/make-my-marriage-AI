@@ -1,4 +1,6 @@
 const errors = {
+  MEMBER_FORBIDDEN: [403, "You cannot perform this team action."],
+  MEMBER_NOT_FOUND: [404, "This membership is unavailable."],
   OPERATION_NOT_FOUND: [404, "This operation is unavailable."],
   INVITE_UNAVAILABLE: [410, "This invitation is no longer available."],
   INVITE_EXPIRED: [410, "This invitation has expired."],

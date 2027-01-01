@@ -419,6 +419,16 @@ Collections: memberships, member_invites, users, jobs.
 | POST | /member-invites/:inviteId/cancel | A | 200 | Cancel pending invite |
 | DELETE | /members/:membershipId | A | 204 | Remove manager |
 
+**Phase 4.6 implementation** — GET `/api/v1/members` returns `data.members` for the caller’s wedding. Each row contains the membership `id`, name, role, isCreator, isCurrentUser, joinedAt and nullable profilePhotoMediaId. Only admins receive email addresses. Admins appear first. Pending requests are available separately through `GET /api/v1/member-invites?status=pending_approval`.
+
+Either admin can POST `{"tokenVersion":1}` with the displayed version to approve or reject a pending family invitation. The response contains id, status and tokenVersion. Approval adds the manager in the same transaction. Rejection leaves the account unassigned. A concurrent decision on the same version that has already been handled returns 410. Refresh the list after a conflict or unavailable request.
+
+DELETE uses the current membership ID from the roster and needs no body. Both POST and DELETE require the session cookie, allowed Origin, X-MMM-Request and X-CSRF-Token. Only active and completed weddings allow changes. Removing an admin returns 403. Missing, replaced or other-wedding membership IDs return 404. Success returns 204 with no body. The user's account remains signed in and subsequent requests recheck membership. Invitation decisions record history, while the roster determines current access. Task unassignment awaits the task module.
+
+The roster must include the requesting account before profile lookup. If removal commits before the roster read, the request returns 403 `MEMBER_FORBIDDEN`. Email visibility uses the role in that same roster. Protected pages compare wedding ID and role during session revalidation on focus, visibility return and browser history restoration. A change reloads the page even when the session token is unchanged.
+
+Use the [member management Postman collection](postman/MemberManagement.postman_collection.json) with private environment values. Select one decision at a time and verify the current manager before removing a membership.
+
 **Phase 4.5** — Preview and claim accept only `{"token":"<43-character link token>"}` with the first-party JSON headers. The browser removes the fragment and keeps the token in session storage for this tab through registration and login. Preview shows the wedding title, inviter, masked recipient and role for an available invitation. Claim additionally requires a session, matching email and X-CSRF-Token. A partner receives approved admin membership. Family requests return pending_approval without workspace access. Expired or replaced links return 410. If the claim response is lost, preview again to retrieve the signed-in recipient’s outcome.
 
 While delivery confirmation is in progress, preview and claim return 503 `INVITE_DELIVERY_PENDING` with a three-second Retry-After header. Keep the token and retry preview. A running delivery with a missing receipt remains redeemable after the five-minute confirmation window.

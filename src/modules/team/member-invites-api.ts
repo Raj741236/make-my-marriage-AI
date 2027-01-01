@@ -1,11 +1,7 @@
 import { ApiError } from "../../lib/api/errors.ts";
 import { createRateLimit } from "../../lib/api/rate-limit.ts";
 import { readJson } from "../../lib/api/request.ts";
-import {
-  adminRequest,
-  createInvite,
-  invitationSends,
-} from "./partner-invite-api.ts";
+import { createInvite, invitationSends } from "./partner-invite-api.ts";
 import { invitationFilter, invitationVersion } from "./schemas/invitation.ts";
 import {
   listInvitations,
@@ -13,13 +9,14 @@ import {
   type Schedule,
 } from "./services/invitation-delivery.ts";
 import { changeInvitation } from "./services/invitations.ts";
+import { teamRequest } from "./team-request.ts";
 
 const path = "/api/v1/member-invites";
 const resends = createRateLimit(3, 3600000);
 
 export function memberInvitesHandler(schedule: Schedule) {
   return (request: Request) =>
-    adminRequest(
+    teamRequest(
       request,
       path,
       "GET, POST",
@@ -39,20 +36,22 @@ export function memberInvitesHandler(schedule: Schedule) {
 export function manageInvitation(
   request: Request,
   inviteId: string,
-  action: { type: "resend"; schedule: Schedule } | { type: "cancel" },
+  action:
+    | { type: "resend"; schedule: Schedule }
+    | { type: "cancel" | "approve" | "reject" },
 ) {
-  return adminRequest(
+  return teamRequest(
     request,
     path + "/:inviteId/" + action.type,
     "POST",
-    action.type === "cancel" ? 200 : 202,
+    action.type === "resend" ? 202 : 200,
     async (db, user, weddingId) => {
       const input = invitationVersion.safeParse(await readJson(request, 8192));
       if (!input.success || !/^[0-9a-f]{24}$/i.test(inviteId))
         throw new ApiError("VALIDATION_ERROR");
       const target = { inviteId, tokenVersion: input.data.tokenVersion };
-      if (action.type === "cancel")
-        return changeInvitation(db, user.id, { type: "cancel", ...target });
+      if (action.type !== "resend")
+        return changeInvitation(db, user.id, { type: action.type, ...target });
       // Both admins share the same resend allowance. A failed request doesn't use a slot.
       const release = resends.reserve(weddingId + ":" + inviteId.toLowerCase());
       let releaseAdmin;
