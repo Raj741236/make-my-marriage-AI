@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import type { RecoveryMessage } from "./templates.ts";
+import type { EmailMessage } from "./templates.ts";
 
 export async function prepareMailpit() {
   const { SMTP_HOST = "127.0.0.1", SMTP_PORT = "1025" } = process.env;
@@ -17,7 +17,7 @@ export async function prepareMailpit() {
     disableUrlAccess: true,
   });
   await transport.verify();
-  return async (message: RecoveryMessage) => {
+  return async (message: EmailMessage) => {
     await transport.sendMail(message);
   };
 }

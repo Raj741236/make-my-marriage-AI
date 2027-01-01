@@ -21,7 +21,7 @@
     "test:auth": "node --test tests/user.model.test.mjs tests/register.api.test.mjs tests/register.client.test.mjs tests/login.validation.test.mjs tests/login.api.test.mjs tests/email.test.mjs",
     "test:login:atlas": "node --test tests/login.atlas.mjs",
     "test:wedding:atlas": "node --test tests/wedding.atlas.mjs",
-    "test:team:atlas": "node --test tests/invitations.atlas.mjs",
+    "test:team:atlas": "node --test tests/invitations.atlas.mjs tests/partner-invite.api.atlas.mjs",
     "test:registration:atlas": "node --test tests/register.atlas.mjs",
     "dev": "next dev",
     "build": "next build",

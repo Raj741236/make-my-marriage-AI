@@ -28,9 +28,11 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 3.5** — The responsive dashboard greets the signed-in user and shows saved wedding details and a countdown in the wedding timezone. The shared Stitch photograph is a placeholder.
 
-**Phase 4.2** — Reviewed 21 Stitch team screens and implemented the MongoDB invitation model and transactional service. Partner claims admit the second admin. Family claims require approval. No invitation endpoints, delivery or team screens are live yet.
+**Phase 4.2** — Reviewed 21 Stitch team screens and implemented the MongoDB invitation model and transactional service. Partner claims admit the second admin. Family claims require approval.
 
-**Next step** — Phase 4.3 covers partner invitation APIs and email delivery. Phase 5 covers ceremonies and events. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
+**Phase 4.3** — Wedding creators can queue partner email through the API and check the current delivery attempt. The acceptance page and team screens remain pending. Live Gmail invitation delivery is unverified.
+
+**Next step** — Phase 4.4 covers family member invitations and invitation management. Phase 5 covers ceremonies and events. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
 
 ## Milestone history
 
@@ -239,3 +241,7 @@ The first greeting now follows confirmed creation, including recovery from a los
 ### 26. Team invitation foundation — Phases 4.1–4.2
 
 2027-01-01 — Added single-use seven-day invitations, resend with token rotation, cancellation, rejection and transactional admission. The service checks expiry on use and records expired states when issuing invitations. Pending requests grant no access. All four Atlas scenarios and their parent test passed with temporary data in `mmm_test` using `npm run test:team:atlas`. Focused lint and TypeScript passed. No emails were sent.
+
+### 27. Partner invitation API and email — Phase 4.3
+
+2027-01-01 — Added the partner invite endpoint, delivery status lookup, branded email and [Postman collection](postman/PartnerInvitation.postman_collection.json). A failed send cancels only its own invitation version. Interrupted attempts can be replaced after five minutes. Seven Atlas checks with mocked SMTP and eight email tests passed, as did focused lint and TypeScript. Background delivery uses Next.js without a durable queue.

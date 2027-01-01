@@ -12,13 +12,18 @@ import { weddingModelSchema } from "../../wedding/models/wedding.model.ts";
 import { memberInviteSchema } from "../models/member-invite.model.ts";
 import {
   inviteeSchema,
+  deliveryTimeoutMs,
   invitationLifetimeMs,
   invitationToken,
 } from "../schemas/invitation.ts";
 
 // Routes supply the action and actor from trusted server context, never from form fields.
 type Action =
-  | { type: "invitePartner" | "inviteFamily"; input: unknown }
+  | {
+      type: "invitePartner" | "inviteFamily";
+      input: unknown;
+      operationId?: string;
+    }
   | { type: "claim"; token: string }
   | {
       type: "resend" | "cancel" | "approve" | "reject";
@@ -103,6 +108,18 @@ export async function changeInvitation(
       }
 
       if (link) {
+        // A received link is still redeemable if SMTP succeeded but its receipt was lost.
+        const delivery = link.delivery;
+        if (
+          delivery &&
+          delivery.status !== "succeeded" &&
+          delivery.status !== "uncertain" &&
+          !(
+            delivery.status === "running" &&
+            delivery.queuedAt.getTime() + deliveryTimeoutMs <= now.getTime()
+          )
+        )
+          throw new ApiError("INVITE_UNAVAILABLE");
         if (invitationStatus(link, now) !== "invited")
           throw new ApiError("INVITE_UNAVAILABLE");
         if (
@@ -159,6 +176,22 @@ export async function changeInvitation(
         )
           throw new ApiError("INVITE_CONFLICT");
         // Expiration releases the partner slot, but never deletes invitation history.
+        // A stopped development server loses its in-memory delivery callback.
+        // Let the next request replace that attempt without retrying an uncertain send.
+        if (partner)
+          await Invite.updateMany(
+            {
+              weddingId,
+              intendedRole: "admin",
+              status: "invited",
+              "delivery.status": { $in: ["queued", "running"] },
+              "delivery.queuedAt": {
+                $lte: new Date(now.getTime() - deliveryTimeoutMs),
+              },
+            },
+            { $set: { status: "canceled", "delivery.status": "failed" } },
+            { session },
+          );
         await Invite.updateMany(
           { weddingId, status: "invited", expiresAt: { $lte: now } },
           { $set: { status: "expired" } },
@@ -220,6 +253,11 @@ export async function changeInvitation(
           throw new ApiError("INVITE_UNAVAILABLE");
         if (action.type === "cancel") {
           invite.status = "canceled";
+          if (
+            invite.delivery &&
+            ["queued", "running", "uncertain"].includes(invite.delivery.status)
+          )
+            invite.delivery.status = "canceled";
           await invite.save({ session });
           return {
             id: invite.id,
@@ -233,6 +271,10 @@ export async function changeInvitation(
 
       // Only the delivery caller receives the raw link credential, never an API response.
       const token = randomBytes(32).toString("base64url");
+      invite.delivery =
+        "operationId" in action && action.operationId
+          ? { operationId: action.operationId, queuedAt: now, status: "queued" }
+          : undefined;
       invite.tokenDigest = digest(token);
       invite.expiresAt = new Date(now.getTime() + invitationLifetimeMs);
       await invite.save({ session });

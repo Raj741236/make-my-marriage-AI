@@ -395,6 +395,7 @@ Collection: `member_invites`. Partner invitation and family-manager approval wor
 | `tokenDigest` | String | Yes | Credential lookup digest |
 | `encryptedToken` | String | Conditional | Protected token while delivery/reissue needs it |
 | `tokenVersion` | Number | Yes | Credential generation |
+| `delivery` | Object | Optional | Phase 4.3 current partner send attempt with operationId, queuedAt and status. No raw token. |
 | `status` | Enum | Yes | invited, pending_approval, approved, rejected, canceled, expired |
 | `expiresAt` | Date | Yes | Token redemption deadline |
 | `claimedAt` | Date | Optional | Successful redemption |

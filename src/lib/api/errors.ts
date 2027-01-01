@@ -1,4 +1,5 @@
 const errors = {
+  OPERATION_NOT_FOUND: [404, "This operation is unavailable."],
   INVITE_UNAVAILABLE: [410, "This invitation is no longer available."],
   INVITE_CONFLICT: [
     409,

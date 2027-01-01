@@ -1,7 +1,7 @@
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { STSClient, GetCallerIdentityCommand } from "@aws-sdk/client-sts";
 import { fromIni } from "@aws-sdk/credential-providers";
-import type { RecoveryMessage } from "./templates.ts";
+import type { EmailMessage } from "./templates.ts";
 
 const profile = "mmm-ses-dev";
 const region = "ap-south-1";
@@ -42,7 +42,7 @@ export async function prepareSes(resolve = fromIni) {
   } finally {
     sts.destroy();
   }
-  return async ({ from, to, subject, text, html }: RecoveryMessage) => {
+  return async ({ from, to, subject, text, html }: EmailMessage) => {
     const client = new SESv2Client({ ...settings, credentials });
     try {
       const content = (Data: string) => ({ Charset: "UTF-8", Data });

@@ -27,4 +27,4 @@ export function recoveryMessage(
   };
 }
 
-export type RecoveryMessage = ReturnType<typeof recoveryMessage>;
+export type EmailMessage = ReturnType<typeof recoveryMessage>;

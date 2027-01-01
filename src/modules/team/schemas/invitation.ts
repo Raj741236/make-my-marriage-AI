@@ -10,4 +10,5 @@ export const inviteeSchema = z.strictObject({
 });
 
 export const invitationLifetimeMs = 7 * 24 * 60 * 60 * 1000;
+export const deliveryTimeoutMs = 5 * 60 * 1000;
 export const invitationToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/);

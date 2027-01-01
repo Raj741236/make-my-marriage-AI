@@ -58,6 +58,9 @@ Use `X-Request-Id` for troubleshooting. Errors include the same `requestId` and 
 
 ### Local checks and Postman
 
+- `npm run test:team:atlas` uses temporary accounts in `mmm_test` and mocked SMTP. No email is sent.
+- Import [PartnerInvitation.postman_collection.json](docs/postman/PartnerInvitation.postman_collection.json) separately. Use local Mailpit and a fictional wedding creator with an empty partner slot. Set `adminEmail` and `adminPassword` in a private Postman environment, enable cookies and run the three requests in order. Repeat only the status request to check progress. This logs the account in and creates a real development invitation. With Gmail or SES enabled it attempts external delivery. The acceptance page is planned for Phase 4.5.
+
 - `npm run test:auth` runs the authentication schema, user model, client and API checks offline.
 - `npm run test:login:atlas` tests session replacement, expiry, logout and throttling with temporary records in `mmm_test`.
 - `npm run test:registration:atlas` uses the dedicated test credentials in `.env.test.local`. It exercises the route over loopback HTTP and removes its synthetic accounts. It never needs a running Next.js server.

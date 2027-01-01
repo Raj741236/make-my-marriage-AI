@@ -2,13 +2,31 @@ import { z } from "zod";
 import { prepareGmail } from "./gmail.ts";
 import { prepareMailpit } from "./mailpit.ts";
 import { prepareSes } from "./ses.ts";
-import { recoveryMessage } from "./templates.ts";
+import { recoveryMessage, type EmailMessage } from "./templates.ts";
+import { partnerMessage } from "./invitation-templates.ts";
 
 export type SendRecoveryMail = (to: string, token?: string) => Promise<void>;
 
 export async function prepareRecoveryMail(
   resolveCredentials?: Parameters<typeof prepareSes>[0],
 ): Promise<SendRecoveryMail> {
+  return prepareMail("Recovery", recoveryMessage, resolveCredentials);
+}
+
+export function preparePartnerMail() {
+  return prepareMail("Partner invitation", partnerMessage);
+}
+
+async function prepareMail<Args extends unknown[]>(
+  label: string,
+  render: (
+    origin: string,
+    from: string,
+    to: string,
+    ...args: Args
+  ) => EmailMessage,
+  resolveCredentials?: Parameters<typeof prepareSes>[0],
+) {
   const {
     EMAIL_PROVIDER: provider = "mailpit",
     APP_URL: origin = "http://localhost:3000",
@@ -29,7 +47,7 @@ export async function prepareRecoveryMail(
     !["mailpit", "ses", "gmail"].includes(provider) ||
     (provider === "ses" && address.endsWith(".test"))
   ) {
-    throw Error("Invalid recovery email configuration.");
+    throw Error("Invalid email configuration.");
   }
 
   try {
@@ -39,16 +57,16 @@ export async function prepareRecoveryMail(
         : provider === "gmail"
           ? await prepareGmail(address)
           : await prepareMailpit();
-    return async (to, token) => {
+    return async (to: string, ...args: Args) => {
       try {
         if (!z.email().safeParse(to).success) throw Error();
-        await send(recoveryMessage(origin, from, to, token));
+        await send(render(origin, from, to, ...args));
       } catch {
         // Never forward provider errors containing recipients, credentials or links.
-        throw Error("Recovery email delivery failed.");
+        throw Error(label + " email delivery failed.");
       }
     };
   } catch {
-    throw Error("Recovery email provider unavailable.");
+    throw Error(label + " email provider unavailable.");
   }
 }

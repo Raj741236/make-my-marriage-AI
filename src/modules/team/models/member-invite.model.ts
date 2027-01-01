@@ -56,6 +56,28 @@ export const memberInviteSchema = new Schema(
       required: true,
     },
     expiresAt: { type: Date, required: true },
+    // Only the current attempt is needed. Never persist the raw invitation link.
+    delivery: {
+      type: new Schema(
+        {
+          operationId: { type: String, required: true },
+          queuedAt: { type: Date, required: true },
+          status: {
+            type: String,
+            enum: [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "canceled",
+              "uncertain",
+            ],
+            required: true,
+          },
+        },
+        { _id: false },
+      ),
+    },
   },
   {
     collection: "member_invites",

@@ -393,6 +393,14 @@ Check no current membership, create active workspace, admin slot 1, unpublished 
 
 Partner invitation accepts inviteeName and email; queues email and returns invitation ID, state and operationId. Only one open partner invitation should be admitted into slot 2. The claim workflow in M03 fills the second admin slot, without creating a separate wedding or a manager-approval step. Third admin is rejected. Lifecycle actions are in M16.
 
+**Phase 4.3 development implementation** — Send `POST /api/v1/wedding/partner-invite` with the same session, origin and CSRF headers as wedding creation. Send only `inviteeName` and `email` as JSON. The process-local limit is 10 valid attempts per admin per hour. Provider preflight failures return 503 without reserving the slot. A 202 response contains `id`, `intendedRole`, `status`, `tokenVersion` and `operationId` under `data`.
+
+The requesting admin can check `GET /api/v1/operations/{operationId}` for the current attempt. It returns `operationId`, `type` (`partner_invite`) and `status` only. Status can be queued, running, succeeded (provider accepted), failed, canceled or uncertain. Replacing the same invitation supersedes its previous operation ID. A failed send cancels only the matching version. After five minutes without completion the operation reports uncertain. A fresh POST can replace the interrupted attempt. There is no automatic resend.
+
+After provider acceptance the server tries the version-guarded success update up to three times without sending again. If confirmation still fails, the server records `uncertain` and keeps the link redeemable. A persisted uncertain attempt requires explicit cancellation before replacement. If even the uncertainty write fails, the running attempt becomes uncertain and redeemable after the five-minute timeout. Missing or unavailable database configuration returns 503 `DATABASE_UNAVAILABLE`.
+
+Development uses Next.js `after` and stores only the current delivery metadata on the invite. A process restart can interrupt delivery. A durable worker is deferred. The email uses `APP_URL/invite#token=…`; acceptance is planned for Phase 4.5.
+
 ### M03 - Family member management
 
 Collections: memberships, member_invites, users, jobs.

@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import type { RecoveryMessage } from "./templates.ts";
+import type { EmailMessage } from "./templates.ts";
 
 export async function prepareGmail(address: string) {
   const pass = process.env.GMAIL_APP_PASSWORD?.replaceAll(" ", "");
@@ -7,7 +7,8 @@ export async function prepareGmail(address: string) {
     process.env.NODE_ENV !== "development" ||
     process.env.MMM_E2E === "1" ||
     !address.endsWith("@gmail.com") ||
-    !pass || pass.length !== 16
+    !pass ||
+    pass.length !== 16
   ) {
     throw Error("Invalid Gmail development configuration.");
   }
@@ -24,7 +25,7 @@ export async function prepareGmail(address: string) {
     disableUrlAccess: true,
   });
   await transport.verify();
-  return async (message: RecoveryMessage) => {
+  return async (message: EmailMessage) => {
     await transport.sendMail(message);
   };
 }
