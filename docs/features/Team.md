@@ -18,8 +18,17 @@ The UI checks the operation returned by a send or resend for a short period. Pro
 
 A rejected request needs a fresh invitation. Removal ends access for the selected membership and preserves the account. If another administrator changes the invitation first, review the updated list before acting again. Switching back to the tab refreshes the team. There is no live subscription.
 
-## Focused test
+## Focused tests
 
-Run Mailpit locally, provide the dedicated test connection in `.env.test.local`, then run `npm run test:e2e:headed -- --project=chrome team-management.spec.ts`. The Playwright server uses local Mailpit and temporary accounts in `mmm_test`. The test ages its own delivery timestamp after checking the disabled resend button. It deletes only its own records and messages.
+Run Mailpit locally and provide the dedicated test connection in `.env.test.local`. Run the API checks and headed Chrome journeys with these commands.
+
+```sh
+npm run test:team:atlas
+npm run test:e2e:headed -- --project=chrome invitation-acceptance.spec.ts team-management.spec.ts
+```
+
+The Playwright server uses local Mailpit and temporary accounts in `mmm_test`. The team test ages its own delivery timestamp after checking the disabled resend button. It deletes only its own records and messages. Escape should close the invitation dialog and restore focus to the button that opened it.
+
+The automated removal check dispatches a focus event. To verify real tab activation, open a manager dashboard in a separate Chrome profile and switch to another tab. Remove that manager from the administrator profile. Returning to the manager dashboard should open onboarding without signing the user out.
 
 Outside the test server, invitations use the configured development email provider. Use Mailpit for fictional recipients. See the [API design](../API%20Design.md#m03---family-member-management) for endpoint details.

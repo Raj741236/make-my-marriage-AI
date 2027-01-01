@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Heart, UserRoundPlus, TriangleAlert, X } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -40,7 +40,8 @@ export function TeamDialog({
   const partner = action.type === "partner";
   const inviting = partner || action.type === "family";
   const Icon = partner ? Heart : inviting ? UserRoundPlus : TriangleAlert;
-  useEffect(() => {
+  // Close while the dialog is still mounted so the browser restores focus to its opener.
+  useLayoutEffect(() => {
     const node = dialog.current!;
     node.showModal();
     node.querySelector("input")?.focus();

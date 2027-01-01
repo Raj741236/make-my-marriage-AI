@@ -40,7 +40,9 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 4.7** — [Team Members](features/Team.md) is available from the dashboard. Admins manage invitations, requests and managers. Family managers see a read-only roster. Temporary refresh failures preserve open drafts. Late approvals respect navigation away from the team page. Initials stand in for profile photos.
 
-**Next step** — Phase 4.8 covers final team integration testing and review. Phase 5 covers ceremonies and events. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
+**Phase 4 complete for development and testing** — The final review covered partner and family invitations, permissions, membership removal, responsive layouts and keyboard focus. Native Chrome tab switching after removal passed. Email delivery was tested locally with Mailpit.
+
+**Next step** — Phase 5 covers ceremonies and wedding events. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
 
 ## Milestone history
 
@@ -273,3 +275,7 @@ Phase 4.6 follow-up — Roster reads now check the requester before loading prof
 ### 31. Team management frontend and integration — Phase 4.7
 
 2027-01-01 — Connected the responsive team screens and dashboard navigation to the existing APIs. One focused headed Chrome journey passed with temporary Atlas accounts and Mailpit, covering partner and family invitations, resend, cancellation, rejection, approval, read-only mobile access and removal. TypeScript and focused lint passed. Live email delivery and other browsers were outside this check.
+
+### 32. Final team integration review — Phase 4.8
+
+2027-01-01 — All 19 Atlas checks and both headed Chrome journeys passed after fixing focus restoration when closing an invitation dialog with Escape. Added overflow checks at 390 × 844, 768 × 1024 and 1440 × 900. A separate native Chrome check confirmed that a removed manager returned to onboarding on tab activation. Lint, TypeScript and the production build passed. Live email delivery, physical devices and other browsers were outside this review.

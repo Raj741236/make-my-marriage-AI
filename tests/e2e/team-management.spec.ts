@@ -22,6 +22,14 @@ test("admin manages Mailpit invitations and a mobile manager has read-only acces
     page.getByRole("button", { name, exact: true });
   const dialog = page.getByRole("dialog");
   const accepted = page.getByText("Email provider accepted the invitation.");
+  async function checkLayout(width: number, height: number) {
+    await page.setViewportSize({ width, height });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
   async function login(target: Page, email: string) {
     const response = await target.request.post("/api/v1/auth/login", {
       headers: { origin: baseURL!, "x-mmm-request": "1" },
@@ -96,6 +104,7 @@ test("admin manages Mailpit invitations and a mobile manager has read-only acces
     await page.goto("/dashboard");
     await page.getByRole("link", { name: "Team Members" }).click();
     await expect(page.getByText("Planning is better together")).toBeVisible();
+    await checkLayout(1440, 900);
     await button("Invite partner").click();
     await dialog.getByRole("button", { name: "Send invitation" }).click();
     await expect(dialog.getByLabel(/full name/i)).toBeFocused();
@@ -131,12 +140,15 @@ test("admin manages Mailpit invitations and a mobile manager has read-only acces
     await button("Invite partner").click();
     await expect(email).toHaveValue("");
     await page.keyboard.press("Escape");
+    await expect(button("Invite partner")).toBeFocused();
     await send(partner);
     await accept(partner);
     await button("Members (2)").click();
     await expect(button("Invite partner")).toHaveCount(0);
+    await checkLayout(768, 1024);
     await send(family);
     await expect(button(/Resend in/)).toBeDisabled();
+    await checkLayout(390, 844);
     // Age only this test account's receipt to avoid waiting a minute.
     await db
       .collection("member_invites")
@@ -154,6 +166,7 @@ test("admin manages Mailpit invitations and a mobile manager has read-only acces
     await send(family);
     await accept(family);
     await button("Requests (1)").click();
+    await checkLayout(768, 1024);
     await button("Reject").click();
     await dialog.getByRole("button", { name: "Reject request" }).click();
     await expect(
@@ -163,6 +176,7 @@ test("admin manages Mailpit invitations and a mobile manager has read-only acces
     await send(family);
     await accept(family);
     await button("Requests (1)").click();
+    await checkLayout(1440, 900);
     // Commit the real approval, then delay its response until the admin leaves.
     const release = Promise.withResolvers<void>();
     const committed = Promise.withResolvers<number>();
