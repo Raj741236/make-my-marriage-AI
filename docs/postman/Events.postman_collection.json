@@ -1,0 +1,387 @@
+{
+  "info": {
+    "name": "Make My Marriage — Events",
+    "description": "Use a disposable development wedding. Enable cookies and set email and password in a private Postman environment. Run requests individually. Import creates two persistent Telugu drafts. The remaining examples target the custom dinner created here. Review the ID before cancellation and deletion. Completing the dinner is an alternative to cancellation.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Sign in",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.unset(\"eventsCsrf\");",
+              "pm.environment.unset(\"eventId\");",
+              "pm.environment.unset(\"eventVersion\");",
+              "pm.environment.unset(\"templateId\");",
+              "pm.environment.unset(\"templateVersion\");",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json().data;",
+              "  pm.environment.set(\"eventsCsrf\", data.csrfToken);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List traditions and select Telugu",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/ceremony-templates",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.unset(\"templateId\");",
+              "pm.environment.unset(\"templateVersion\");",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json().data;",
+              "  const template = data.find(t => t.traditionCode === \"telugu\");",
+              "  pm.environment.set(\"templateId\", template.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get template version",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/ceremony-templates/{{templateId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.unset(\"templateVersion\");",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json().data;",
+              "  pm.environment.set(\"templateVersion\", data.version);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Import Haldi and Reception drafts once",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/events/from-template",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{eventsCsrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"templateId\": \"{{templateId}}\",\n  \"templateVersion\": {{templateVersion}},\n  \"ceremonyCodes\": [\n    \"haldi\",\n    \"reception\"\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create custom dinner",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/events",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{eventsCsrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Welcome dinner\",\n  \"status\": \"scheduled\",\n  \"startAt\": \"2030-05-19T19:00:00+05:30\",\n  \"endAt\": \"2030-05-19T22:00:00+05:30\",\n  \"venue\": {\n    \"name\": \"Garden Pavilion\"\n  }\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.unset(\"eventId\");",
+              "pm.environment.unset(\"eventVersion\");",
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "  const data = pm.response.json().data;",
+              "  pm.environment.set(\"eventId\", data.id);",
+              "  pm.environment.set(\"eventVersion\", data.version);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List events by date",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/events?sortBy=startAt&sortOrder=asc&page=1&limit=50",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "View dinner",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/events/{{eventId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json().data;",
+              "  pm.environment.set(\"eventId\", data.id);",
+              "  pm.environment.set(\"eventVersion\", data.version);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reschedule dinner",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/v1/events/{{eventId}}",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{eventsCsrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": {{eventVersion}},\n  \"startAt\": \"2030-05-19T20:00:00+05:30\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json().data;",
+              "  pm.environment.set(\"eventId\", data.id);",
+              "  pm.environment.set(\"eventVersion\", data.version);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "May calendar",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/events/calendar?from=2030-05-01&to=2030-05-31",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cancel dinner",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/events/{{eventId}}/cancel",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{eventsCsrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": {{eventVersion}}\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json().data;",
+              "  pm.environment.set(\"eventId\", data.id);",
+              "  pm.environment.set(\"eventVersion\", data.version);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete custom dinner after review",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/v1/events/{{eventId}}",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "X-MMM-Request",
+            "value": "1"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{eventsCsrf}}"
+          },
+          {
+            "key": "If-Match",
+            "value": "\"{{eventVersion}}\""
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.unset(\"eventId\");",
+              "pm.environment.unset(\"eventVersion\");",
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

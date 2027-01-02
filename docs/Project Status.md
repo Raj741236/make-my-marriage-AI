@@ -46,7 +46,9 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 5.3** — Six shared ceremony templates are seeded in `mmm_dev`. The MongoDB event model supports editable drafts, scheduled events, completion, cancellation and version checks. Run `npm run seed:ceremonies` after changing template definitions and `npm run test:events:atlas` for the focused checks.
 
-**Next step** — Phase 5.4 covers authenticated template and event APIs. Connecting the preview to saved events, dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
+**Phase 5.4** — Administrators and approved managers can manage saved events through the [Events APIs](API%20Design.md#m05---event-management). The [Postman collection](postman/Events.postman_collection.json) includes login and ten event and template requests. Run `npm run test:events:api` for focused Atlas checks.
+
+**Next step** — Phase 5.5 connects the Events preview to the APIs. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
 
 ## Milestone history
 
@@ -291,3 +293,7 @@ Phase 4.6 follow-up — Roster reads now check the requester before loading prof
 ### 34. Ceremony templates and MongoDB models — Phase 5.3
 
 2027-01-02 — Added global ceremony templates and wedding-owned events with shared scheduling rules and calendar indexes. The first development seed created six templates and the second changed none. Focused checks passed for repeat seeding, draft independence, overnight scheduling, invalid records and stale edits. Atlas test writes were rolled back. The Events screen still uses local preview data.
+
+### 35. Event management APIs — Phase 5.4
+
+2027-01-02 — Added authenticated template imports, custom events, filtering, calendar queries, versioned edits, cancellation and guarded deletion. Focused Atlas route tests passed, including simultaneous imports, manager removal during a write and midnight boundaries. TypeScript and focused lint passed. Postman scripts and bodies were syntax-checked. The UI still uses preview data and deletion blocks detected dependencies.

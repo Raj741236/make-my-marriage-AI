@@ -1,4 +1,16 @@
 const errors = {
+  EVENT_FORBIDDEN: [403, "You cannot perform this event action."],
+  EVENT_NOT_FOUND: [404, "This event is unavailable."],
+  TEMPLATE_NOT_FOUND: [404, "This ceremony template is unavailable."],
+  TEMPLATE_CONFLICT: [
+    409,
+    "Refresh the template and check which ceremonies have already been added.",
+  ],
+  EVENT_CONFLICT: [
+    409,
+    "The event changed or this action is no longer available. Refresh the event.",
+  ],
+  EVENT_LINKED: [409, "Resolve linked records before deleting this event."],
   MEMBER_FORBIDDEN: [403, "You cannot perform this team action."],
   MEMBER_NOT_FOUND: [404, "This membership is unavailable."],
   OPERATION_NOT_FOUND: [404, "This operation is unavailable."],

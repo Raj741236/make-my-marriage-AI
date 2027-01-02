@@ -541,6 +541,14 @@ Collections: ceremony_templates, events, event_attendance, media.
 
 Regional templates: Telugu, Kannada, Tamil, North Indian, Muslim and Christian as initial choices. Template contents are culturally configurable, and custom events are allowed.
 
+**Phase 5.4 implementation** — The [Events collection](postman/Events.postman_collection.json) covers login and the first ten endpoints above. Guest allocation is pending. Use a disposable development wedding and a private Postman environment with `email` and `password`. The import example leaves two drafts. The cancellation and deletion examples target the custom dinner.
+
+- Writes require the session cookie, allowed Origin, `X-MMM-Request: 1` and `X-CSRF-Token`. JSON bodies are limited to 16 KiB. Membership determines the wedding. Unexpired archives allow reads only.
+- Template import returns an array of drafts. A stale template version or a ceremony code already imported for this wedding returns 409. Codes are shared across traditions. Custom names may repeat.
+- Use the returned integer `version` in PATCH and cancel bodies, including zero. DELETE requires a quoted version header such as `If-Match: "2"`. A stale version returns 409. Use PATCH to schedule a draft or mark a scheduled event completed. Canceled and completed events cannot be edited.
+- List filters include `search`, stored `status`, `from` and `to`. Use `sortBy=startAt|name|createdAt`, `sortOrder=asc|desc`, `page` and `limit`. Calendar requires both dates and accepts at most 366 days. Both endpoints interpret inclusive dates in India Standard Time and exclude events ending exactly at the range start. Calendar returns scheduled and completed events only.
+- Banner writes and guest, reminder and other dependent workflows await their modules. Deletion returns 409 `EVENT_LINKED` for detected links until cleanup and disposition workflows are available.
+
 **Create draft events from template**
 
 ```json

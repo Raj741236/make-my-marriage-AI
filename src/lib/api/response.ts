@@ -1,5 +1,20 @@
 import { ApiError } from "./errors.ts";
 
+export class PageResult {
+  data: unknown[];
+  pagination: {
+    page: number;
+    limit: number;
+    totalItems: number;
+    totalPages: number;
+    hasNextPage: boolean;
+  };
+  constructor(data: unknown[], pagination: PageResult["pagination"]) {
+    this.data = data;
+    this.pagination = pagination;
+  }
+}
+
 export async function apiResponse(
   request: Request,
   route: string,
@@ -21,7 +36,12 @@ export async function apiResponse(
     response =
       successStatus === 204
         ? new Response(null, init)
-        : Response.json({ success: true, data }, init);
+        : Response.json(
+            data instanceof PageResult
+              ? { success: true, ...data }
+              : { success: true, data },
+            init,
+          );
   } catch (error) {
     const failure =
       error instanceof ApiError ? error : new ApiError("INTERNAL_SERVER_ERROR");
