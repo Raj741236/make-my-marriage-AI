@@ -42,7 +42,9 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 4 complete for development and testing** — The final review covered partner and family invitations, permissions, membership removal, responsive layouts and keyboard focus. Native Chrome tab switching after removal passed. Email delivery was tested locally with Mailpit.
 
-**Next step** — Phase 5 covers ceremonies and wedding events. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
+**Phase 5.2** — Members can preview ceremonies at `/events` with their onboarding tradition, sample events or custom drafts. Event changes and banner previews live in memory and reset on reload or leaving Events. Archived weddings are read-only.
+
+**Next step** — Phase 5.3 covers ceremony templates and MongoDB event models. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
 
 ## Milestone history
 
@@ -279,3 +281,7 @@ Phase 4.6 follow-up — Roster reads now check the requester before loading prof
 ### 32. Final team integration review — Phase 4.8
 
 2027-01-01 — All 19 Atlas checks and both headed Chrome journeys passed after fixing focus restoration when closing an invitation dialog with Escape. Added overflow checks at 390 × 844, 768 × 1024 and 1440 × 900. A separate native Chrome check confirmed that a removed manager returned to onboarding on tab activation. Lint, TypeScript and the production build passed. Live email delivery, physical devices and other browsers were outside this review.
+
+### 33. Ceremonies and wedding events frontend — Phase 5.2
+
+2027-01-02 — Added a protected Events preview with six tradition selections, draft and scheduled ceremonies, event actions, list filters, itinerary and calendar. One focused headed Chrome journey passed across desktop, tablet and mobile widths, including validation, rescheduling, cancellation, deletion and reload. TypeScript and focused lint passed. Event persistence, uploads, guest workflows and dashboard metrics remain pending.

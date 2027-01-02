@@ -1,6 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, Menu, X } from "lucide-react";
+import { CalendarDays, LayoutDashboard, Users, Menu, X } from "lucide-react";
 import { useRef } from "react";
 import { LogoutButton } from "@/modules/auth/components/logout-button";
 import Link from "next/link";
@@ -14,10 +14,15 @@ export function WorkspaceNavigation({
 }) {
   const path = usePathname();
   const drawer = useRef<HTMLDialogElement>(null);
-  const workspace = path === "/dashboard" || path === "/team";
+  const workspace =
+    path === "/dashboard" ||
+    path === "/team" ||
+    path === "/events" ||
+    path.startsWith("/events/");
   const links = (
     [
       ["/dashboard", "Dashboard", LayoutDashboard],
+      ["/events", "Events", CalendarDays],
       ["/team", "Team Members", Users],
     ] as const
   ).map(([href, label, Icon]) => (
@@ -26,7 +31,9 @@ export function WorkspaceNavigation({
       href={href}
       onClick={() => drawer.current?.close()}
       prefetch={false}
-      aria-current={path === href ? "page" : undefined}
+      aria-current={
+        path === href || path.startsWith(href + "/") ? "page" : undefined
+      }
       className="nav-link flex items-center gap-1.5 min-h-11 border-b-2 border-transparent text-muted-foreground aria-[current]:border-primary-container aria-[current]:text-primary aria-[current]:font-semibold"
     >
       <Icon size={17} aria-hidden />
