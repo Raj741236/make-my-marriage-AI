@@ -7,6 +7,8 @@
     "node": "24.x"
   },
   "scripts": {
+    "seed:ceremonies": "node scripts/seed-ceremonies.ts",
+    "test:events:atlas": "node --test tests/events.atlas.mjs",
     "mailpit": "node scripts/mailpit.mjs",
     "test:e2e:recovery": "playwright test recovery.spec.ts recovery-mail.spec.ts",
     "test:e2e": "playwright test",

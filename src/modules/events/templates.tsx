@@ -3,8 +3,14 @@ import { Check, Flower2, ArrowLeft } from "lucide-react";
 import { traditions } from "@/modules/wedding/schemas/wedding";
 import { Button } from "@/components/ui/button";
 import { ActionLink } from "@/components/ui/action-link";
-import { templates, blank, type Ceremony } from "./model";
+import { ceremonyTemplates } from "./data/ceremony-templates";
+import { blank, type Ceremony } from "./model";
 import { secondary } from "./form";
+const templates = Object.fromEntries(
+  ceremonyTemplates
+    .filter((t) => t.isActive)
+    .map((t) => [t.traditionCode, t.ceremonies.map((c) => c.name)]),
+) as Record<Tradition, string[]>;
 type Tradition = keyof typeof traditions;
 export function Picker({
   initial,
@@ -15,7 +21,11 @@ export function Picker({
   events: Ceremony[];
   add: (events: Ceremony[]) => void;
 }) {
-  const [choice, choose] = useState(initial as Tradition);
+  const [choice, choose] = useState<Tradition>(
+    Object.hasOwn(templates, initial)
+      ? (initial as Tradition)
+      : (Object.keys(templates)[0] as Tradition),
+  );
   const [step, next] = useState(false);
   const [selected, select] = useState<string[]>([]);
   const available = templates[choice].filter(
@@ -38,7 +48,7 @@ export function Picker({
             later.
           </p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {(Object.keys(traditions) as Tradition[]).map((code) => (
+            {(Object.keys(templates) as Tradition[]).map((code) => (
               <button
                 key={code}
                 aria-pressed={choice === code}

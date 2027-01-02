@@ -44,7 +44,9 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 5.2** — Members can preview ceremonies at `/events` with their onboarding tradition, sample events or custom drafts. Event changes and banner previews live in memory and reset on reload or leaving Events. Archived weddings are read-only.
 
-**Next step** — Phase 5.3 covers ceremony templates and MongoDB event models. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
+**Phase 5.3** — Six shared ceremony templates are seeded in `mmm_dev`. The MongoDB event model supports editable drafts, scheduled events, completion, cancellation and version checks. Run `npm run seed:ceremonies` after changing template definitions and `npm run test:events:atlas` for the focused checks.
+
+**Next step** — Phase 5.4 covers authenticated template and event APIs. Connecting the preview to saved events, dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
 
 ## Milestone history
 
@@ -285,3 +287,7 @@ Phase 4.6 follow-up — Roster reads now check the requester before loading prof
 ### 33. Ceremonies and wedding events frontend — Phase 5.2
 
 2027-01-02 — Added a protected Events preview with six tradition selections, draft and scheduled ceremonies, event actions, list filters, itinerary and calendar. One focused headed Chrome journey passed across desktop, tablet and mobile widths, including validation, rescheduling, cancellation, deletion and reload. TypeScript and focused lint passed. Event persistence, uploads, guest workflows and dashboard metrics remain pending.
+
+### 34. Ceremony templates and MongoDB models — Phase 5.3
+
+2027-01-02 — Added global ceremony templates and wedding-owned events with shared scheduling rules and calendar indexes. The first development seed created six templates and the second changed none. Focused checks passed for repeat seeding, draft independence, overnight scheduling, invalid records and stale edits. Atlas test writes were rolled back. The Events screen still uses local preview data.

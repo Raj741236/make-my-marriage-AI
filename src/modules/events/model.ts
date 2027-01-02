@@ -1,53 +1,10 @@
 import { z } from "zod";
-import type { traditions } from "@/modules/wedding/schemas/wedding";
-export const templates: Record<keyof typeof traditions, string[]> = {
-  telugu: [
-    "Engagement",
-    "Pellikuthuru",
-    "Pellikoduku",
-    "Mehendi",
-    "Haldi Ceremony",
-    "Wedding Ceremony",
-    "Reception",
-  ],
-  kannada: [
-    "Naandi",
-    "Kashi Yatre",
-    "Dhare Herdu",
-    "Saptapadi",
-    "Wedding Ceremony",
-    "Reception",
-  ],
-  tamil: [
-    "Vratham",
-    "Oonjal",
-    "Kashi Yatra",
-    "Muhurtham",
-    "Nalangu",
-    "Reception",
-  ],
-  north_indian: [
-    "Roka",
-    "Mehendi",
-    "Haldi Ceremony",
-    "Sangeet",
-    "Baraat",
-    "Pheras",
-    "Reception",
-  ],
-  muslim: ["Manjha", "Mehendi", "Nikah", "Rukhsati", "Walima"],
-  christian: [
-    "Engagement",
-    "Rehearsal dinner",
-    "Wedding Ceremony",
-    "Reception",
-  ],
-};
+import { eventName, validateSchedule, weddingTime } from "./schemas/event.ts";
 const date = z.union([z.literal(""), z.iso.date()]);
 const time = z.union([z.literal(""), z.iso.time({ precision: -1 })]);
 export const schema = z
   .object({
-    name: z.string().trim().min(1, "Enter an event name.").max(100),
+    name: eventName,
     description: z.string().trim().max(1500),
     venue: z.string().trim().max(150),
     address: z.string().trim().max(400),
@@ -69,21 +26,24 @@ export const schema = z
   .superRefine((v, ctx) => {
     const issue = (field: string, message: string) =>
       ctx.addIssue({ code: "custom", path: [field], message });
-    if (!v.draft)
-      for (const field of ["date", "start", "endDate", "end"] as const)
-        if (!v[field]) issue(field, "Required to schedule.");
-    if (
-      v.date &&
-      v.endDate &&
-      (v.endDate < v.date ||
-        (v.date === v.endDate && v.end && v.start && v.end <= v.start))
-    )
-      issue("end", "End must be after the start.");
-    if (
-      v.deadline &&
-      (!v.date || !v.start || v.deadline > v.date + "T" + v.start)
-    )
-      issue("deadline", "Choose a deadline at or before the event start.");
+    const errors = validateSchedule(
+      v.date && v.start ? weddingTime(v.date, v.start) : undefined,
+      v.endDate && v.end ? weddingTime(v.endDate, v.end) : undefined,
+      v.deadline
+        ? weddingTime(v.deadline.slice(0, 10), v.deadline.slice(11, 16))
+        : undefined,
+      !v.draft,
+    );
+    if (errors.startAt)
+      for (const field of ["date", "start"] as const)
+        if (!v[field]) issue(field, errors.startAt);
+    if (v.date && v.endDate && v.endDate < v.date)
+      issue("endDate", "End date must be on or after the start date.");
+    else if (errors.endAt) {
+      if (!v.endDate) issue("endDate", errors.endAt);
+      if (!v.end || v.endDate) issue("end", errors.endAt);
+    }
+    if (errors.rsvpDeadlineAt) issue("deadline", errors.rsvpDeadlineAt);
   });
 export type Fields = z.infer<typeof schema>;
 export type Ceremony = Fields & {
@@ -138,10 +98,8 @@ export function timing(e: Fields) {
 export function status(e: Ceremony, now: number) {
   if (e.closed) return e.closed;
   if (e.draft) return "Draft";
-  if (Date.parse(e.endDate + "T" + e.end + ":00+05:30") <= now) return "Past";
-  return Date.parse(e.date + "T" + e.start + ":00+05:30") <= now
-    ? "Ongoing"
-    : "Upcoming";
+  if (weddingTime(e.endDate, e.end).getTime() <= now) return "Past";
+  return weddingTime(e.date, e.start).getTime() <= now ? "Ongoing" : "Upcoming";
 }
 export function examples(day: string) {
   const rows = [
