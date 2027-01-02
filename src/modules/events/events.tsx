@@ -8,7 +8,7 @@ import { ActionLink } from "@/components/ui/action-link";
 import { Button } from "@/components/ui/button";
 import type { Snapshot, Filters } from "./event-workspace";
 import type { EventError, Mutation } from "./api/events";
-import { address, mapsUrl } from "./event-mappers";
+import { address, mapsUrl, venueLabel } from "./event-mappers";
 import { timing, type Fields, type Ceremony } from "./model";
 import { EventForm, panel, secondary } from "./form";
 import { Picker } from "./templates";
@@ -382,8 +382,8 @@ export function Events({
           <div>
             <dt className="font-bold text-primary">Venue</dt>
             <dd>
-              {event.venue || "Venue not added"}
-              <p>{address(event)}</p>
+              <p>{venueLabel(event)}</p>
+              {event.venue && address(event) && <p>{address(event)}</p>}
               {mapsUrl(event) && (
                 <a
                   href={mapsUrl(event)}

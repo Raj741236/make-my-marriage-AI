@@ -105,7 +105,8 @@ test("Templates, event actions, midnight and saved custom draft across reloads",
     ).toBe(true);
   }
   await page.goto("/dashboard");
-  await link("Events").click();
+  await link("Upcoming 0").click();
+  await expect(input("Status")).toHaveValue("Upcoming");
   await link("Use a template").click();
   await expect(
     page.getByRole("button", { name: /Telugu Wedding/ }),
@@ -114,6 +115,16 @@ test("Templates, event actions, midnight and saved custom draft across reloads",
   await button("Deselect all").click();
   await input("Haldi Ceremony").check();
   await button("Add 1 draft").click();
+  await expect(link("Finish scheduling")).toBeVisible();
+  await input("Status").selectOption("Upcoming");
+  await expect(page.getByText("No matching events.")).toBeVisible();
+  await link("Use a template").click();
+  await button("Continue").click();
+  await expect(
+    page.getByRole("checkbox", { name: /Haldi Ceremony/ }),
+  ).toBeDisabled();
+  await link("Back to events").click();
+  await button("Clear filters").click();
   await expect(link("Finish scheduling")).toBeVisible();
   await page.reload();
   await link("Finish scheduling").click();
@@ -286,6 +297,12 @@ test("Manager edits refresh across sessions and preserve conflicting drafts", as
     await expect(
       manager.getByRole("heading", { name: "Manager dinner" }),
     ).toBeVisible();
+    await expect(
+      manager.getByRole("link", { name: /Open in Maps/ }),
+    ).toHaveAttribute(
+      "href",
+      "https://www.google.com/maps/search/?api=1&query=12.97%2C77.59",
+    );
     await page.bringToFront();
     await page.getByRole("button", { name: "Refresh events" }).click();
     await page.getByRole("button", { name: "Save changes" }).click();
@@ -299,7 +316,32 @@ test("Manager edits refresh across sessions and preserve conflicting drafts", as
       .getByRole("button", { name: "Discard edits and reload" })
       .click();
     await expect(page.getByLabel("Event name")).toHaveValue("Manager dinner");
-    await page.goto(url);
+    await page.getByLabel("Venue name").fill("Marine Drive");
+    await page.getByLabel("City", { exact: true }).fill("Mumbai");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    const maps = page.getByRole("link", { name: /Open in Maps/ });
+    await expect(maps).toHaveAttribute(
+      "href",
+      /query=Marine%20Drive%2C%20Mumbai$/,
+    );
+    await page.getByRole("link", { name: "Edit event" }).click();
+    await page.getByLabel("Map pin").selectOption("replace");
+    await page.getByLabel("Latitude").fill("91");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(
+      page.getByText("Enter a number between -90 and 90."),
+    ).toBeVisible();
+    await page.getByLabel("Latitude").fill("18.94");
+    await page.getByLabel("Longitude").fill("72.82");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(maps).toHaveAttribute("href", /query=18.94%2C72.82$/);
+    await page.getByRole("link", { name: "Edit event" }).click();
+    await page.getByLabel("Map pin").selectOption("clear");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(maps).toHaveAttribute(
+      "href",
+      /query=Marine%20Drive%2C%20Mumbai$/,
+    );
     await page.getByRole("button", { name: "Reschedule" }).click();
     await page.getByLabel("Start time").fill("19:45");
     await page.getByRole("button", { name: "Confirm reschedule" }).click();

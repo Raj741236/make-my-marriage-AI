@@ -264,9 +264,19 @@ export async function changeEvent(scope: Scope, id: string, change: Change) {
       if (key !== "version") event.set(key, value);
     if (status) event.status = status;
     if (venue === null) event.set("venue", undefined);
-    else if (venue)
+    else if (venue) {
+      // A pin belongs to the previous location unless the caller supplies one.
+      if (
+        venue.mapCoordinates === undefined &&
+        event.venue?.mapCoordinates &&
+        Object.entries(venue).some(
+          ([key, value]) => (event.get("venue." + key) ?? "") !== (value ?? ""),
+        )
+      )
+        event.set("venue.mapCoordinates", null);
       for (const [key, value] of Object.entries(venue))
         event.set("venue." + key, value);
+    }
   }
   event.updatedByUserId = scope.actorId;
   return dto(await event.save({ session: scope.session }));

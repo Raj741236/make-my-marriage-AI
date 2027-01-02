@@ -12,6 +12,9 @@ export const schema = z
     city: z.string().trim().max(100),
     state: z.string().trim().max(100),
     postalCode: z.string().trim().max(12),
+    pinAction: z.enum(["auto", "clear", "replace"]).optional(),
+    latitude: z.string().trim().optional(),
+    longitude: z.string().trim().optional(),
     date,
     start: time,
     endDate: date,
@@ -25,6 +28,23 @@ export const schema = z
   .superRefine((v, ctx) => {
     const issue = (field: string, message: string) =>
       ctx.addIssue({ code: "custom", path: [field], message });
+    if (v.pinAction === "replace") {
+      for (const [field, limit] of [
+        ["latitude", 90],
+        ["longitude", 180],
+      ] as const) {
+        const value = v[field];
+        if (
+          !value ||
+          !/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(value) ||
+          Math.abs(Number(value)) > limit
+        )
+          issue(
+            field,
+            "Enter a number between -" + limit + " and " + limit + ".",
+          );
+      }
+    }
     if (v.draft) {
       if (!!v.date !== !!v.start)
         issue(
@@ -60,6 +80,7 @@ export type Fields = z.infer<typeof schema>;
 export type Ceremony = Fields & {
   id: string;
   source?: string;
+  mapCoordinates?: { latitude: number; longitude: number };
   version: number;
   startInstant?: number;
   endInstant?: number;

@@ -54,7 +54,9 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 5.7** — The dashboard shows saved event counts, ongoing events and the next three celebrations. Cards open filtered event lists using server time. Refresh updates the wedding title, date and lifecycle alongside event counts. A failed refresh keeps the last summary visible with a retry option.
 
-**Next step** — Phase 5.8 covers final event integration testing and review. Photo uploads, guest invitations and earlier authentication review follow-ups remain pending.
+**Phase 5.8** — Phase 5 is complete for the management workspace. Template selection checks all existing ceremonies and opens the unfiltered list after import. Users can add, replace or remove a map pin. Venue changes clear the old pin by default, while unrelated edits preserve it. Directions use the pin when present and the venue details otherwise.
+
+**Next step** — Phase 6 is planned for guest management. Guest-facing updates, attendance and RSVP visibility (PRD AC-05-02 and AC-05-03) await guest integration. Banner uploads, linked tasks, expenses, videos, albums, reminders and earlier authentication follow-ups remain pending. Deletion blocks detected dependencies.
 
 ## Milestone history
 
@@ -315,3 +317,7 @@ Phase 4.6 follow-up — Roster reads now check the requester before loading prof
 ### 38. Dashboard integration — Phase 5.7
 
 2027-01-02 — Connected the dashboard to a wedding-scoped event summary. It refreshes on tab return, scheduled boundaries and manual request. Guest, task and expense metrics remain future work. TypeScript, focused lint, `npm run test:dashboard:atlas` and both journeys in `npm run test:e2e:headed -- events.spec.ts --project=chrome --grep Dashboard` passed. Coverage includes time boundaries, wedding isolation, admin changes, mobile manager navigation and refresh recovery.
+
+### 39. Final event integration review — Phase 5.8
+
+2027-01-02 — Reviewed management flows against M04 and M05, including wedding isolation, write permissions, version conflicts and linked deletion. All six headed Chrome journeys passed. Fixed hidden template drafts and missing coordinate-only directions, then reran both affected journeys successfully. The model, API and dashboard suites reported 16 passing tests using isolated mmm_test fixtures. ESLint, TypeScript and the production build passed. Guest and media workflows remain deferred.

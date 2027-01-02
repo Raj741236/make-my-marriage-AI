@@ -21,6 +21,9 @@ const record = z.object({
       city: text,
       state: text,
       postalCode: text,
+      mapCoordinates: z
+        .object({ latitude: z.number(), longitude: z.number() })
+        .nullish(),
     })
     .nullish(),
 });
@@ -54,6 +57,7 @@ export function fromApi(value: unknown): Ceremony {
     end: end.slice(11),
     deadline: local(e.rsvpDeadlineAt),
     venue: e.venue?.name ?? "",
+    mapCoordinates: e.venue?.mapCoordinates ?? undefined,
     address: e.venue?.address ?? "",
     city: e.venue?.city ?? "",
     state: e.venue?.state ?? "",
@@ -80,7 +84,7 @@ export function toApi(f: Fields, previous?: Ceremony) {
   if (f.dress !== previous?.dress) body.dressCode = f.dress || null;
   if (f.draft !== previous?.draft)
     body.status = f.draft ? "draft" : "scheduled";
-  const venue: Record<string, string | null> = {};
+  const venue: Record<string, string | null | Ceremony["mapCoordinates"]> = {};
   for (const key of [
     "venue",
     "address",
@@ -91,6 +95,16 @@ export function toApi(f: Fields, previous?: Ceremony) {
     if (f[key] !== (previous?.[key] ?? ""))
       venue[key === "venue" ? "name" : key] = f[key] || null;
   }
+  if (f.pinAction === "replace")
+    venue.mapCoordinates = {
+      latitude: Number(f.latitude),
+      longitude: Number(f.longitude),
+    };
+  else if (
+    previous?.mapCoordinates &&
+    (f.pinAction === "clear" || Object.keys(venue).length)
+  )
+    venue.mapCoordinates = null;
   if (Object.keys(venue).length) body.venue = venue;
   if (f.date !== previous?.date || f.start !== previous?.start)
     body.startAt =
@@ -107,8 +121,18 @@ export function toApi(f: Fields, previous?: Ceremony) {
 export function address(e: Fields) {
   return [e.address, e.city, e.state, e.postalCode].filter(Boolean).join(", ");
 }
-export function mapsUrl(e: Fields) {
-  const query = [e.venue, address(e)].filter(Boolean).join(", ");
+export function venueLabel(e: Ceremony) {
+  return (
+    e.venue ||
+    address(e) ||
+    (e.mapCoordinates ? "Map location" : "Venue not added")
+  );
+}
+export function mapsUrl(e: Ceremony) {
+  const point = e.mapCoordinates;
+  const query = point
+    ? point.latitude + "," + point.longitude
+    : [e.venue, address(e)].filter(Boolean).join(", ");
   return query
     ? "https://www.google.com/maps/search/?api=1&query=" +
         encodeURIComponent(query)

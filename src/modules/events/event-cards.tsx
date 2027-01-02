@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CalendarDays, Clock, MapPin, Ellipsis } from "lucide-react";
 import { type Ceremony, dayLabel, status, timing } from "./model";
 import { useScheduleRoute } from "./schedule";
+import { venueLabel } from "./event-mappers";
 export function Badge({ event, now }: { event: Ceremony; now: number }) {
   const state = status(event, now);
   const colors = {
@@ -65,7 +66,7 @@ export function Cards({ events, now, actions }: CardProps) {
                 </span>
                 <span>
                   <MapPin className="inline mr-1" size={15} />
-                  {e.venue || "Venue not added"}
+                  {venueLabel(e)}
                 </span>
               </div>
             </div>

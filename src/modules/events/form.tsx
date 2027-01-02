@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { blank, schema, timing, type Ceremony, type Fields } from "./model";
@@ -32,13 +32,15 @@ export function EventForm({
   const [event] = useState(current);
   const {
     register,
+    control: formControl,
     handleSubmit,
     setValue,
     formState: { errors },
   } = useForm<Fields>({
     resolver: zodResolver(schema),
-    defaultValues: event ?? blank(),
+    defaultValues: { ...(event ?? blank()), pinAction: "auto" },
   });
+  const pinAction = useWatch({ control: formControl, name: "pinAction" });
   const [independentEnd, setIndependentEnd] = useState(
     Boolean(event?.endDate && event.endDate !== event.date),
   );
@@ -131,6 +133,34 @@ export function EventForm({
               {field("city", "City")}
               {field("state", "State")}
               {field("postalCode", "Postal code")}
+              <label className="grid gap-2 text-sm font-semibold">
+                Map pin
+                <select className={control} {...register("pinAction")}>
+                  <option value="auto">
+                    {event?.mapCoordinates
+                      ? "Keep unless venue changes"
+                      : "Use venue details"}
+                  </option>
+                  {event?.mapCoordinates && (
+                    <option value="clear">Remove saved pin</option>
+                  )}
+                  <option value="replace">Enter coordinates</option>
+                </select>
+              </label>
+              {event?.mapCoordinates && (
+                <p className="text-sm text-muted-foreground">
+                  Saved pin: {event.mapCoordinates.latitude},{" "}
+                  {event.mapCoordinates.longitude}.
+                  {pinAction === "auto" &&
+                    " Changing the venue name or address removes this pin. Maps will use the new venue details."}
+                </p>
+              )}
+              {pinAction === "replace" && (
+                <div className="grid sm:grid-cols-2 gap-4">
+                  {field("latitude", "Latitude")}
+                  {field("longitude", "Longitude")}
+                </div>
+              )}
             </section>
             <section className={panel}>
               <h2 className="flex items-center gap-2 font-heading font-bold text-xl">

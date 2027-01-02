@@ -166,10 +166,15 @@ test("wedding event APIs", async (t) => {
           body: {
             version: 0,
             ...schedule,
-            venue: { name: "Hall (A)", city: "Bengaluru" },
+            venue: {
+              name: "Hall (A)",
+              city: "Bengaluru",
+              mapCoordinates: { latitude: 12.97, longitude: 77.59 },
+            },
           },
         });
         assert.equal(data.version, 1);
+        assert.equal(data.venue.mapCoordinates.latitude, 12.97);
         await call(item, "PATCH", 409, {
           id,
           body: { version: 0, name: "Stale" },
@@ -183,6 +188,7 @@ test("wedding event APIs", async (t) => {
           body: { version: 1, venue: { name: "Garden (B)" } },
         });
         assert.equal(response.data.venue.city, "Bengaluru");
+        assert.equal(response.data.venue.mapCoordinates, null);
         assert.equal(
           (await call(list, "GET", 200, { query: "?search=%28B%29" })).data
             .length,

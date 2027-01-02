@@ -102,7 +102,8 @@ function Workspace({
   const serverEpoch = useRef<number | null>(null);
   const [now, setNow] = useState(0);
   const day = today(now);
-  const query = queryString(filters, day);
+  // The picker needs every imported ceremony code, even from hidden drafts.
+  const query = id === "templates" ? "" : queryString(filters, day);
   const [readError, setReadError] = useState("");
   const [error, setError] = useState<EventError>();
   const [loading, setLoading] = useState(false);
@@ -256,7 +257,10 @@ function Workspace({
         router.replace("/events/" + saved.id + suffix);
         leaving = true;
       } else if (action.kind === "import" || (action.kind === "delete" && id)) {
-        router.replace("/events" + suffix);
+        // Calendars, itineraries and status filters can hide the new drafts.
+        router.replace(
+          action.kind === "import" ? "/events" : "/events" + suffix,
+        );
         leaving = true;
       } else {
         // A month switch can start another read before the write completes.
