@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { useState } from "react";
+import type { Filters } from "./event-workspace";
 import {
   CalendarDays,
   ChevronLeft,
@@ -204,26 +205,27 @@ export function Views({
   view,
   now,
   actions,
-}: Props & { view: string }) {
-  const [query, search] = useState("");
-  const [filter, filterBy] = useState("");
-  const [range, setRange] = useState("");
-  const [sort, order] = useState("Date");
+  filters,
+  setFilters,
+}: Props & {
+  view: string;
+  filters: Filters;
+  setFilters: (value: Filters) => void;
+}) {
+  const { query, filter, range, sort } = filters;
   const current = today();
   const ordered = [...events].sort((a, b) =>
     (a.date + a.start).localeCompare(b.date + b.start),
   );
   const scheduled = ordered.filter((e) => !e.draft && e.closed !== "Canceled");
-  const list = ordered.filter(
+  const list = events.filter(
     (e) =>
-      (e.name + " " + e.venue)
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()) &&
-      (!filter || status(e, now) === filter) &&
+      (!filter ||
+        (filter === "Scheduled"
+          ? !e.draft && !e.closed
+          : status(e, now) === filter)) &&
       (!range || (!e.draft && dateRange(e, current) === range)),
   );
-  if (sort === "Newest first") list.reverse();
-  if (sort === "Name") list.sort((a, b) => a.name.localeCompare(b.name));
   function group(e: Ceremony) {
     const s = status(e, now);
     if (s === "Canceled") return "Canceled events";
@@ -280,21 +282,27 @@ export function Views({
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]">
             <input
               type="search"
+              maxLength={100}
               className={control}
               aria-label="Search events"
               placeholder="Search events or venues"
               value={query}
-              onChange={(e) => search(e.target.value)}
+              onChange={(e) =>
+                setFilters({ ...filters, query: e.target.value })
+              }
             />
             <select
               className={control}
               aria-label="Status"
               value={filter}
-              onChange={(e) => filterBy(e.target.value)}
+              onChange={(e) =>
+                setFilters({ ...filters, filter: e.target.value })
+              }
             >
               <option value="">All statuses</option>
               {[
                 "Draft",
+                "Scheduled",
                 "Upcoming",
                 "Ongoing",
                 "Past",
@@ -308,7 +316,9 @@ export function Views({
               className={control}
               aria-label="Dates"
               value={range}
-              onChange={(e) => setRange(e.target.value)}
+              onChange={(e) =>
+                setFilters({ ...filters, range: e.target.value })
+              }
             >
               <option value="">All dates</option>
               <option>Today</option>
@@ -319,7 +329,7 @@ export function Views({
               className={control}
               aria-label="Sort by"
               value={sort}
-              onChange={(e) => order(e.target.value)}
+              onChange={(e) => setFilters({ ...filters, sort: e.target.value })}
             >
               <option>Date</option>
               <option>Newest first</option>
@@ -328,10 +338,7 @@ export function Views({
             <button
               className={secondary}
               onClick={() => {
-                search("");
-                filterBy("");
-                setRange("");
-                order("Date");
+                setFilters({ query: "", filter: "", range: "", sort: "Date" });
               }}
             >
               Clear filters

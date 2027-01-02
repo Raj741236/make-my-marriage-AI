@@ -125,6 +125,12 @@ export function eventHandler(request: Request, route: Route, id = "") {
         const session = await currentSession(db, token);
         if (!session) throw new ApiError("SESSION_EXPIRED");
         if (!session.membership) throw new ApiError("EVENT_FORBIDDEN");
+        const expectedWedding = request.headers.get("x-wedding-id");
+        if (
+          expectedWedding !== null &&
+          expectedWedding !== session.membership.weddingId
+        )
+          throw new ApiError("EVENT_FORBIDDEN");
         const body =
           method === "POST" || method === "PATCH"
             ? await readJson(request, 16384)

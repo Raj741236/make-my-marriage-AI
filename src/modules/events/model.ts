@@ -9,10 +9,9 @@ export const schema = z
     venue: z.string().trim().max(150),
     address: z.string().trim().max(400),
     dress: z.string().trim().max(150),
-    map: z.union([
-      z.literal(""),
-      z.url({ protocol: /^https$/, error: "Enter a valid HTTPS map link." }),
-    ]),
+    city: z.string().trim().max(100),
+    state: z.string().trim().max(100),
+    postalCode: z.string().trim().max(12),
     date,
     start: time,
     endDate: date,
@@ -26,6 +25,18 @@ export const schema = z
   .superRefine((v, ctx) => {
     const issue = (field: string, message: string) =>
       ctx.addIssue({ code: "custom", path: [field], message });
+    if (v.draft) {
+      if (!!v.date !== !!v.start)
+        issue(
+          v.date ? "start" : "date",
+          "Enter both start date and time, or leave both blank.",
+        );
+      if (!!v.endDate !== !!v.end)
+        issue(
+          v.endDate ? "end" : "endDate",
+          "Enter both end date and time, or leave both blank.",
+        );
+    }
     const errors = validateSchedule(
       v.date && v.start ? weddingTime(v.date, v.start) : undefined,
       v.endDate && v.end ? weddingTime(v.endDate, v.end) : undefined,
@@ -49,7 +60,7 @@ export type Fields = z.infer<typeof schema>;
 export type Ceremony = Fields & {
   id: string;
   source?: string;
-  banner?: string;
+  version: number;
   closed?: "Canceled" | "Completed";
 };
 export function blank(name = ""): Fields {
@@ -59,7 +70,9 @@ export function blank(name = ""): Fields {
     venue: "",
     address: "",
     dress: "",
-    map: "",
+    city: "",
+    state: "",
+    postalCode: "",
     date: "",
     start: "",
     endDate: "",
@@ -100,41 +113,4 @@ export function status(e: Ceremony, now: number) {
   if (e.draft) return "Draft";
   if (weddingTime(e.endDate, e.end).getTime() <= now) return "Past";
   return weddingTime(e.date, e.start).getTime() <= now ? "Ongoing" : "Upcoming";
-}
-export function examples(day: string) {
-  const rows = [
-    ["Engagement", "-10", "18:00", "20:00", "Lotus Hall"],
-    ["Pellikuthuru", "-3", "10:00", "12:00", "Priya’s Home"],
-    ["Mehendi", "-2", "16:00", "19:00", "Jasmine Courtyard"],
-    ["Haldi Ceremony", "-1", "10:00", "12:00", "Garden Pavilion"],
-    ["Wedding Ceremony", "0", "08:17", "11:00", "Lotus Hall"],
-    ["Reception", "0", "18:00", "21:00", "Lotus Hall"],
-    ["Welcome Dinner", "-2", "20:00", "22:00", "Garden Pavilion"],
-  ];
-  const events: Ceremony[] = rows.map(
-    ([name, offset, start, end, venue], i) => {
-      const date = new Date(Date.parse(day) + Number(offset) * 86400000)
-        .toISOString()
-        .slice(0, 10);
-      return {
-        ...blank(name),
-        id: String(i),
-        source: name,
-        date,
-        endDate: date,
-        start,
-        end,
-        venue,
-        draft: false,
-        closed: i === 0 ? "Completed" : i === 6 ? "Canceled" : undefined,
-        banner:
-          i === 3
-            ? "/images/landing/haldi.jpg"
-            : i === 5
-              ? "/images/landing/reception.jpg"
-              : "/images/landing/ceremony.jpg",
-      };
-    },
-  );
-  return [...events, { ...blank("Family Brunch"), id: "brunch" }];
 }

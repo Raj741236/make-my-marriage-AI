@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { blank, schema, timing, type Ceremony, type Fields } from "./model";
 import { CalendarDays, MapPin, Flower2, Shirt } from "lucide-react";
-import Image from "next/image";
 
 export const panel =
   "rounded-2xl border border-border bg-card p-5 md:p-7 space-y-5";
@@ -13,16 +12,24 @@ export const control =
 export const secondary =
   "text-primary font-semibold min-h-11 cursor-pointer hover:text-tertiary";
 export function EventForm({
-  event,
+  event: current,
+  pending,
+  blocked,
+  feedback,
   save,
   back,
   reschedule = false,
 }: {
   event?: Ceremony;
-  save: (event: Ceremony) => void;
+  pending: boolean;
+  blocked?: boolean;
+  feedback: React.ReactNode;
+  save: (fields: Fields, previous?: Ceremony) => void;
   back: () => void;
   reschedule?: boolean;
 }) {
+  // Keep the version and values the editor opened until an explicit reload.
+  const [event] = useState(current);
   const {
     register,
     handleSubmit,
@@ -32,44 +39,9 @@ export function EventForm({
     resolver: zodResolver(schema),
     defaultValues: event ?? blank(),
   });
-  const [banner, setBanner] = useState(event?.banner);
-  const [imageError, setImageError] = useState("");
   const [independentEnd, setIndependentEnd] = useState(
     Boolean(event?.endDate && event.endDate !== event.date),
   );
-  const activeRead = useRef<FileReader | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  function cancelRead() {
-    const reader = activeRead.current;
-    activeRead.current = null;
-    reader?.abort();
-  }
-  useEffect(() => cancelRead, []);
-
-  function selectBanner(file: File) {
-    cancelRead();
-    setImageError("");
-    if (
-      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-      file.size > 5000000
-    ) {
-      setLoading(false);
-      setImageError("Choose a JPEG, PNG or WebP up to 5 MB.");
-      return;
-    }
-    const reader = new FileReader();
-    activeRead.current = reader;
-    setLoading(true);
-    reader.onloadend = () => {
-      if (activeRead.current !== reader) return;
-      activeRead.current = null;
-      setLoading(false);
-      if (typeof reader.result === "string") setBanner(reader.result);
-      else setImageError("Couldn’t read this image. Please choose it again.");
-    };
-    reader.readAsDataURL(file);
-  }
   function field(
     key: Exclude<keyof Fields, "draft">,
     label: string,
@@ -110,129 +82,91 @@ export function EventForm({
       noValidate
       className="space-y-5"
       onSubmit={(e) => {
-        if (activeRead.current || loading) {
+        if (pending) {
           e.preventDefault();
           return;
         }
         const submitter = (e.nativeEvent as SubmitEvent).submitter;
         setValue("draft", submitter?.getAttribute("value") === "draft");
-        void handleSubmit((data) =>
-          save({
-            ...event,
-            ...data,
-            id: event?.id ?? crypto.randomUUID(),
-            banner,
-          }),
-        )(e);
+        void handleSubmit((data) => save(data, event))(e);
       }}
     >
-      {!reschedule && (
-        <section className={panel}>
+      <fieldset disabled={pending} className="min-w-0 space-y-5">
+        {!reschedule && (
+          <section className={panel}>
+            <h2 className="flex items-center gap-2 font-heading font-bold text-xl">
+              <Flower2 className="text-primary" />
+              Event information
+            </h2>
+            {field("name", "Event name")}
+            {field("description", "Description", "textarea")}
+            <p className="text-sm text-muted-foreground">
+              Event banner uploads coming soon
+            </p>
+          </section>
+        )}
+        <section className={reschedule ? "space-y-4" : panel}>
           <h2 className="flex items-center gap-2 font-heading font-bold text-xl">
-            <Flower2 className="text-primary" />
-            Event information
+            <CalendarDays className="text-primary" />
+            {reschedule ? "New schedule" : "Date & time"} · IST
           </h2>
-          {field("name", "Event name")}
-          {field("description", "Description", "textarea")}
-          {banner && (
-            <Image
-              unoptimized
-              width={760}
-              height={260}
-              className="w-full h-48 object-cover rounded-xl"
-              src={banner}
-              alt="Event banner preview"
-            />
-          )}
-          <label className="block text-sm font-semibold">
-            {banner ? "Replace banner" : "Event banner"} · JPEG, PNG or WebP up
-            to 5 MB
-            <input
-              className="mt-2 block w-full border border-dashed border-input rounded-xl p-4 file:text-primary file:font-semibold file:mr-3"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                e.target.value = "";
-                selectBanner(file);
-              }}
-            />
-          </label>
-          {loading && <p role="status">Reading banner…</p>}
-          {imageError && <p role="alert">{imageError}</p>}
-          {(banner || loading) && (
+          {reschedule && event && <p>Current schedule · {timing(event)}</p>}
+          <div className="grid sm:grid-cols-2 gap-4">
+            {field("date", "Start date", "date")}
+            {field("start", "Start time", "time")}
+            {field("endDate", "End date", "date")}
+            {field("end", "End time", "time")}
+          </div>
+          {field("deadline", "RSVP deadline (optional)", "datetime-local")}
+        </section>
+        {!reschedule && (
+          <>
+            <section className={panel}>
+              <h2 className="flex items-center gap-2 font-heading font-bold text-xl">
+                <MapPin className="text-primary" />
+                Venue information
+              </h2>
+              {field("venue", "Venue name")}
+              {field("address", "Full address", "textarea")}
+              {field("city", "City")}
+              {field("state", "State")}
+              {field("postalCode", "Postal code")}
+            </section>
+            <section className={panel}>
+              <h2 className="flex items-center gap-2 font-heading font-bold text-xl">
+                <Shirt className="text-primary" />
+                Additional details
+              </h2>
+              {field("dress", "Dress code")}
+            </section>
+          </>
+        )}
+        {feedback}
+        <div className="flex flex-wrap gap-4 items-center">
+          <Button type="submit" disabled={blocked}>
+            {pending
+              ? "Saving…"
+              : reschedule
+                ? "Confirm reschedule"
+                : event && !event.draft
+                  ? "Save changes"
+                  : "Schedule event"}
+          </Button>
+          {!reschedule && (!event || event.draft) && (
             <button
-              type="button"
+              type="submit"
+              disabled={blocked}
+              value="draft"
               className={secondary}
-              onClick={() => {
-                cancelRead();
-                setLoading(false);
-                setBanner(undefined);
-                setImageError("");
-              }}
             >
-              Remove banner
+              Save draft
             </button>
           )}
-        </section>
-      )}
-      <section className={reschedule ? "space-y-4" : panel}>
-        <h2 className="flex items-center gap-2 font-heading font-bold text-xl">
-          <CalendarDays className="text-primary" />
-          {reschedule ? "New schedule" : "Date & time"} · IST
-        </h2>
-        {reschedule && event && <p>Current schedule · {timing(event)}</p>}
-        <div className="grid sm:grid-cols-2 gap-4">
-          {field("date", "Start date", "date")}
-          {field("start", "Start time", "time")}
-          {field("endDate", "End date", "date")}
-          {field("end", "End time", "time")}
-        </div>
-        {field("deadline", "RSVP deadline (optional)", "datetime-local")}
-      </section>
-      {!reschedule && (
-        <>
-          <section className={panel}>
-            <h2 className="flex items-center gap-2 font-heading font-bold text-xl">
-              <MapPin className="text-primary" />
-              Venue information
-            </h2>
-            {field("venue", "Venue name")}
-            {field("address", "Full address", "textarea")}
-            {field("map", "Map link (HTTPS)", "url")}
-          </section>
-          <section className={panel}>
-            <h2 className="flex items-center gap-2 font-heading font-bold text-xl">
-              <Shirt className="text-primary" />
-              Additional details
-            </h2>
-            {field("dress", "Dress code")}
-          </section>
-        </>
-      )}
-      <div className="flex flex-wrap gap-4 items-center">
-        <Button type="submit" disabled={loading}>
-          {reschedule
-            ? "Confirm reschedule"
-            : event && !event.draft
-              ? "Save changes"
-              : "Schedule event"}
-        </Button>
-        {!reschedule && (!event || event.draft) && (
-          <button
-            type="submit"
-            disabled={loading}
-            value="draft"
-            className={secondary}
-          >
-            Save draft
+          <button type="button" onClick={back} className={secondary}>
+            {reschedule ? "Keep schedule" : "Discard"}
           </button>
-        )}
-        <button type="button" onClick={back} className={secondary}>
-          {reschedule ? "Keep schedule" : "Discard"}
-        </button>
-      </div>
+        </div>
+      </fieldset>
     </form>
   );
 }

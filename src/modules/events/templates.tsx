@@ -1,45 +1,46 @@
 import { useState } from "react";
 import { Check, Flower2, ArrowLeft } from "lucide-react";
-import { traditions } from "@/modules/wedding/schemas/wedding";
 import { Button } from "@/components/ui/button";
 import { ActionLink } from "@/components/ui/action-link";
-import { ceremonyTemplates } from "./data/ceremony-templates";
-import { blank, type Ceremony } from "./model";
+import type { Template } from "./api/events";
+import type { Selection } from "./schemas/event-api";
+import type { Ceremony } from "./model";
 import { secondary } from "./form";
-const templates = Object.fromEntries(
-  ceremonyTemplates
-    .filter((t) => t.isActive)
-    .map((t) => [t.traditionCode, t.ceremonies.map((c) => c.name)]),
-) as Record<Tradition, string[]>;
-type Tradition = keyof typeof traditions;
 export function Picker({
   initial,
+  templates,
+  pending,
+  feedback,
   events,
   add,
 }: {
   initial: string;
   events: Ceremony[];
-  add: (events: Ceremony[]) => void;
+  templates: Template[];
+  pending: boolean;
+  feedback: React.ReactNode;
+  add: (selection: Selection) => void;
 }) {
-  const [choice, choose] = useState<Tradition>(
-    Object.hasOwn(templates, initial)
-      ? (initial as Tradition)
-      : (Object.keys(templates)[0] as Tradition),
-  );
+  const [choice, choose] = useState(initial);
   const [step, next] = useState(false);
   const [selected, select] = useState<string[]>([]);
-  const available = templates[choice].filter(
-    (name) =>
-      !events.some(
-        (e) => e.source === name || e.name.toLowerCase() === name.toLowerCase(),
-      ),
-  );
+  const template =
+    templates.find((t) => t.traditionCode === choice) ?? templates[0];
+  if (!template)
+    return (
+      <p>
+        No templates available.{" "}
+        <ActionLink href="/events/new">Add event</ActionLink>
+      </p>
+    );
+  const available = template.ceremonies
+    .map((c) => c.code)
+    .filter((code) => !events.some((e) => e.source === code));
+  const codes = selected.filter((code) => available.includes(code));
   return (
-    <div className="space-y-6">
+    <fieldset disabled={pending} className="min-w-0 space-y-6">
       <h1 className="type-headline-lg">
-        {step
-          ? traditions[choice] + " ceremonies"
-          : "Choose a wedding tradition"}
+        {step ? template.name + " ceremonies" : "Choose a wedding tradition"}
       </h1>
       {!step ? (
         <>
@@ -48,23 +49,24 @@ export function Picker({
             later.
           </p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {(Object.keys(templates) as Tradition[]).map((code) => (
+            {templates.map(({ traditionCode: code, name, ceremonies }) => (
               <button
                 key={code}
-                aria-pressed={choice === code}
+                aria-pressed={template.traditionCode === code}
                 className="text-left cursor-pointer p-6 border border-border rounded-2xl bg-card aria-pressed:border-primary aria-pressed:bg-accent/25 hover:border-primary"
                 onClick={() => choose(code)}
               >
                 <span className="flex justify-between text-primary mb-4">
                   <Flower2 />
-                  {choice === code && <Check />}
+                  {template.traditionCode === code && <Check />}
                 </span>
-                <strong className="text-xl font-heading">
-                  {traditions[code]} Wedding
-                </strong>
+                <strong className="text-xl font-heading">{name}</strong>
                 <span className="block text-muted-foreground text-sm mt-2">
-                  {templates[code].length} ceremonies ·{" "}
-                  {templates[code].slice(0, 3).join(", ")}
+                  {ceremonies.length} ceremonies ·{" "}
+                  {ceremonies
+                    .slice(0, 3)
+                    .map((c) => c.name)
+                    .join(", ")}
                 </span>
                 {code === initial && (
                   <span className="mt-3 block text-primary text-sm">
@@ -97,43 +99,43 @@ export function Picker({
             </button>
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
-            {templates[choice].map((name) => (
+            {template.ceremonies.map(({ name, code }) => (
               <label
-                key={name}
+                key={code}
                 className="flex items-center gap-3 bg-card p-5 border border-border rounded-xl has-checked:border-primary cursor-pointer"
               >
                 <input
                   className="size-5 accent-primary shrink-0"
                   type="checkbox"
-                  checked={selected.includes(name)}
-                  disabled={!available.includes(name)}
+                  checked={selected.includes(code)}
+                  disabled={!available.includes(code)}
                   onChange={(e) =>
                     select(
                       e.target.checked
-                        ? [...selected, name]
-                        : selected.filter((n) => n !== name),
+                        ? [...codes, code]
+                        : selected.filter((n) => n !== code),
                     )
                   }
                 />
                 {name}
-                {!available.includes(name) && <small>Already added</small>}
+                {!available.includes(code) && <small>Already added</small>}
               </label>
             ))}
           </div>
+          {feedback}
           <div className="flex flex-wrap gap-4">
             <Button
-              disabled={!selected.length}
+              disabled={!codes.length}
               onClick={() =>
-                add(
-                  selected.map((name) => ({
-                    ...blank(name),
-                    source: name,
-                    id: crypto.randomUUID(),
-                  })),
-                )
+                add({
+                  templateId: template.id,
+                  templateVersion: template.version,
+                  ceremonyCodes: codes,
+                })
               }
             >
-              Add {selected.length} {selected.length === 1 ? "draft" : "drafts"}
+              {pending ? "Adding…" : "Add " + codes.length}{" "}
+              {codes.length === 1 ? "draft" : "drafts"}
             </Button>
             <ActionLink href="/events/new" variant="outline">
               Add custom ceremony
@@ -141,6 +143,6 @@ export function Picker({
           </div>
         </>
       )}
-    </div>
+    </fieldset>
   );
 }

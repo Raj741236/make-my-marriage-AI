@@ -1,13 +1,15 @@
 "use client";
-import { useContext, useState, useRef, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, CalendarHeart, Plus, Sparkles, X } from "lucide-react";
 import { ActionLink } from "@/components/ui/action-link";
 import { Button } from "@/components/ui/button";
-import { PreviewContext } from "./preview";
-import { examples, timing, type Ceremony } from "./model";
+import type { Snapshot, Filters } from "./event-workspace";
+import type { EventError, Mutation } from "./api/events";
+import { address, mapsUrl } from "./event-mappers";
+import { timing, type Fields, type Ceremony } from "./model";
 import { EventForm, panel, secondary } from "./form";
 import { Picker } from "./templates";
 import { Views, Badge } from "./views";
@@ -36,7 +38,10 @@ function Modal({
   return (
     <dialog
       ref={ref}
-      onCancel={close}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
       aria-labelledby="modal-title"
       className="m-auto max-h-[90dvh] w-xl max-w-[94vw] rounded-2xl bg-card p-5 sm:p-7 text-foreground backdrop:bg-foreground/40 space-y-4 wrap-anywhere"
     >
@@ -52,28 +57,68 @@ function Modal({
     </dialog>
   );
 }
-export function Events({ path }: { path: string[] }) {
-  const { wedding, events, setEvents, now } = useContext(PreviewContext)!;
+export function Events({
+  data,
+  now,
+  path,
+  view,
+  filters,
+  setFilters,
+  submit,
+  pending,
+  error,
+  clearError,
+}: {
+  data: Snapshot;
+  now: number;
+  path: string[];
+  view: string;
+  filters: Filters;
+  setFilters: (filters: Filters) => void;
+  submit: (action: Mutation) => Promise<boolean>;
+  pending: boolean;
+  error?: EventError;
+  clearError: () => void;
+}) {
+  const { events, wedding, event, templates } = data;
   const router = useRouter();
-  const requested = useSearchParams().get("view");
-  const view =
-    requested === "calendar" || requested === "itinerary" ? requested : "list";
   const [modal, open] = useState<{ event: Ceremony; action: Action } | null>(
     null,
   );
   const writable = wedding.state !== "archived";
   const [id, mode] = path;
-  const event = events.find((e) => e.id === id);
-  const close = () => open(null);
-  const home = () => router.push("/events");
-  function save(e: Ceremony) {
-    setEvents((previous) =>
-      previous.some((item) => item.id === e.id)
-        ? previous.map((item) => (item.id === e.id ? e : item))
-        : [...previous, e],
-    );
-    close();
-    if (!modal) router.push("/events/" + e.id);
+  const close = () => {
+    if (!pending) {
+      clearError();
+      open(null);
+    }
+  };
+  const feedback = error && (
+    <div className="space-y-2" role="alert">
+      <p className="text-destructive">{error.message}</p>
+      {error.code === "EVENT_CONFLICT" && (
+        <button
+          type="button"
+          className={secondary}
+          onClick={() => location.reload()}
+        >
+          Discard edits and reload
+        </button>
+      )}
+      {error.code === "CHECK_CREATION" && (
+        <div className="flex flex-wrap gap-4">
+          <Link href="/events" target="_blank" className={secondary}>
+            Review saved events in a new tab ↗
+          </Link>
+          <button type="button" className={secondary} onClick={clearError}>
+            I checked, enable saving
+          </button>
+        </div>
+      )}
+    </div>
+  );
+  async function save(fields: Fields, previous?: Ceremony) {
+    if (await submit({ kind: "save", fields, previous })) open(null);
   }
   function controls(e: Ceremony) {
     return (
@@ -121,35 +166,41 @@ export function Events({ path }: { path: string[] }) {
             {controls(e)}
           </>
         ) : action === "Reschedule" ? (
-          <EventForm event={e} reschedule back={close} save={save} />
+          <EventForm
+            pending={pending}
+            feedback={feedback}
+            event={e}
+            reschedule
+            back={close}
+            save={save}
+          />
         ) : (
           <>
             <p>
               {action === "Delete event"
-                ? "This permanently removes the event from this preview. You can’t undo this action."
+                ? "This permanently removes the event from your wedding. You can’t undo this action."
                 : action === "Cancel event"
                   ? "The event will remain in your list as canceled and leave the itinerary and calendar."
                   : "This event will move to Past and completed events."}
             </p>
+            {feedback}
             <div className="flex flex-wrap gap-4">
               <button className={secondary} onClick={close}>
                 Go back
               </button>
               <Button
-                onClick={() => {
-                  if (action === "Delete event") {
-                    setEvents(events.filter((item) => item.id !== e.id));
-                    close();
-                    if (id) router.replace("/events");
-                  } else
-                    save({
-                      ...e,
-                      closed:
-                        action === "Cancel event" ? "Canceled" : "Completed",
-                    });
+                disabled={pending}
+                onClick={async () => {
+                  const kind =
+                    action === "Delete event"
+                      ? "delete"
+                      : action === "Cancel event"
+                        ? "cancel"
+                        : "complete";
+                  if (await submit({ kind, event: e })) open(null);
                 }}
               >
-                {action}
+                {pending ? "Saving…" : action}
               </Button>
             </div>
           </>
@@ -178,6 +229,12 @@ export function Events({ path }: { path: string[] }) {
       </ActionLink>
     </div>
   );
+  const filtered = !!(
+    filters.query ||
+    filters.filter ||
+    filters.range ||
+    filters.sort !== "Date"
+  );
   if (!id)
     return (
       <div className="space-y-8">
@@ -189,9 +246,9 @@ export function Events({ path }: { path: string[] }) {
               reception.
             </p>
           </div>
-          {writable && events.length > 0 && add}
+          {writable && (events.length > 0 || filtered) && add}
         </div>
-        {!events.length ? (
+        {!events.length && !filtered && !modal ? (
           <section
             className={
               panel + " flex flex-col items-center text-center py-14 md:py-24"
@@ -201,9 +258,7 @@ export function Events({ path }: { path: string[] }) {
               <CalendarHeart size={44} />
             </div>
             <h2 className="type-headline-md">
-              {writable
-                ? "Let’s plan your wedding ceremonies"
-                : "No preview events"}
+              {writable ? "Let’s plan your wedding ceremonies" : "No events"}
             </h2>
             {writable && (
               <>
@@ -214,15 +269,11 @@ export function Events({ path }: { path: string[] }) {
                 <div className="[&>div]:justify-center">{add}</div>
               </>
             )}
-            <button
-              className={secondary}
-              onClick={() => setEvents(examples(wedding.weddingDate))}
-            >
-              Explore sample events
-            </button>
           </section>
         ) : (
           <Views
+            filters={filters}
+            setFilters={setFilters}
             events={events}
             now={now}
             view={view}
@@ -233,7 +284,7 @@ export function Events({ path }: { path: string[] }) {
             }
           />
         )}
-        {modal && dialog(modal)}
+        {modal && writable && dialog(modal)}
       </div>
     );
   if (writable && path.length === 1 && id === "templates")
@@ -243,10 +294,11 @@ export function Events({ path }: { path: string[] }) {
         <Picker
           initial={wedding.traditionCode}
           events={events}
-          add={(items) => {
-            setEvents([...events, ...items]);
-            home();
-          }}
+          key={templates.map((t) => t.id).join(",")}
+          templates={templates}
+          pending={pending}
+          feedback={feedback}
+          add={(selection) => void submit({ kind: "import", selection })}
         />
       </>
     );
@@ -263,6 +315,9 @@ export function Events({ path }: { path: string[] }) {
         </h1>
         <EventForm
           key={id}
+          blocked={error?.code === "CHECK_CREATION"}
+          pending={pending}
+          feedback={feedback}
           event={event}
           save={save}
           back={() => router.push(event ? "/events/" + id : "/events")}
@@ -273,23 +328,29 @@ export function Events({ path }: { path: string[] }) {
     return (
       <>
         {back}
-        <h1 className="type-headline-md">Event unavailable in this preview</h1>
+        <h1 className="type-headline-md">
+          Event unavailable or no longer editable
+        </h1>
       </>
     );
   return (
     <div className="max-w-4xl mx-auto">
       {back}
       <article className={panel}>
-        {event.banner && (
-          <Image
-            unoptimized
-            alt=""
-            src={event.banner}
-            width={900}
-            height={320}
-            className="w-full object-cover h-48 sm:h-72 rounded-xl"
-          />
-        )}
+        <Image
+          loading="eager"
+          alt=""
+          src={
+            event.source === "haldi"
+              ? "/images/landing/haldi.jpg"
+              : event.source === "reception"
+                ? "/images/landing/reception.jpg"
+                : "/images/landing/ceremony.jpg"
+          }
+          width={900}
+          height={320}
+          className="w-full object-cover h-48 sm:h-72 rounded-xl"
+        />
         <Badge event={event} now={now} />
         <h1 className="type-headline-lg">{event.name}</h1>
         <p className="whitespace-pre-wrap">{event.description}</p>
@@ -302,10 +363,10 @@ export function Events({ path }: { path: string[] }) {
             <dt className="font-bold text-primary">Venue</dt>
             <dd>
               {event.venue || "Venue not added"}
-              <p>{event.address}</p>
-              {event.map && (
+              <p>{address(event)}</p>
+              {mapsUrl(event) && (
                 <a
-                  href={event.map}
+                  href={mapsUrl(event)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={secondary}
@@ -330,7 +391,7 @@ export function Events({ path }: { path: string[] }) {
         </dl>
         {writable && controls(event)}
       </article>
-      {modal && dialog(modal)}
+      {modal && writable && dialog(modal)}
     </div>
   );
 }

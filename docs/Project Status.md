@@ -42,13 +42,15 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 4 complete for development and testing** — The final review covered partner and family invitations, permissions, membership removal, responsive layouts and keyboard focus. Native Chrome tab switching after removal passed. Email delivery was tested locally with Mailpit.
 
-**Phase 5.2** — Members can preview ceremonies at `/events` with their onboarding tradition, sample events or custom drafts. Event changes and banner previews live in memory and reset on reload or leaving Events. Archived weddings are read-only.
+**Phase 5.2** — The responsive Events screens at `/events` include tradition selection, ceremony drafts, custom events, list, itinerary and calendar. Phase 5.5 replaces the temporary preview.
 
 **Phase 5.3** — Six shared ceremony templates are seeded in `mmm_dev`. The MongoDB event model supports editable drafts, scheduled events, completion, cancellation and version checks. Run `npm run seed:ceremonies` after changing template definitions and `npm run test:events:atlas` for the focused checks.
 
 **Phase 5.4** — Administrators and approved managers can manage saved events through the [Events APIs](API%20Design.md#m05---event-management). The [Postman collection](postman/Events.postman_collection.json) includes login and ten event and template requests. Run `npm run test:events:api` for focused Atlas checks.
 
-**Next step** — Phase 5.5 connects the Events preview to the APIs. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
+**Phase 5.5** — Administrators and managers share saved ceremonies. The workspace loads all matching API pages, refreshes on return and supports manual refresh. Editors retain their original version during background refresh. Archived weddings are read-only. Venue links use Google Maps search and banners use local fallback photos.
+
+**Next step** — Phase 5.6 connects calendar date ranges and refines the itinerary. Both views currently use saved events from the list API. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
 
 ## Milestone history
 
@@ -297,3 +299,7 @@ Phase 4.6 follow-up — Roster reads now check the requester before loading prof
 ### 35. Event management APIs — Phase 5.4
 
 2027-01-02 — Added authenticated template imports, custom events, filtering, calendar queries, versioned edits, cancellation and guarded deletion. Focused Atlas route tests passed, including simultaneous imports, manager removal during a write and midnight boundaries. TypeScript and focused lint passed. Postman scripts and bodies were syntax-checked. The UI still uses preview data and deletion blocks detected dependencies.
+
+### 36. Events frontend integration — Phase 5.5
+
+2027-01-02 — Connected the Events screens to saved templates and versioned event APIs. Two headed Chrome journeys passed against mmm_test, covering persistence, mobile actions, midnight boundaries, lost creation responses, manager edits, IST display and conflict recovery. Focused lint, TypeScript and the overnight schedule check passed. Run `npm run test:e2e:headed -- events.spec.ts --project=chrome` to repeat the browser checks.
