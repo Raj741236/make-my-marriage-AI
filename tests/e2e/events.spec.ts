@@ -322,3 +322,240 @@ test("Manager edits refresh across sessions and preserve conflicting drafts", as
     await manager.close();
   }
 });
+
+async function seedSchedule(page: Page, baseURL: string) {
+  const { data } = await (
+    await page.request.get("/api/v1/auth/session")
+  ).json();
+  const headers = {
+    origin: baseURL,
+    "x-mmm-request": "1",
+    "x-csrf-token": data.csrfToken,
+  };
+  async function add(name: string, start: string, end: string) {
+    const response = await page.request.post("/api/v1/events", {
+      headers,
+      data: {
+        name,
+        status: "scheduled",
+        startAt: start + "+05:30",
+        endAt: end + "+05:30",
+      },
+    });
+    expect(response.status()).toBe(201);
+    return (await response.json()).data;
+  }
+  await add("Overnight vigil", "2030-05-31T22:00:00", "2030-06-01T02:00:00");
+  await add("Midnight dinner", "2030-05-31T20:00:00", "2030-06-01T00:00:00");
+  await add("Late reception", "2030-05-31T21:00:00", "2030-06-01T00:00:01");
+  const morning = await add(
+    "Morning vows",
+    "2030-05-20T08:17:00",
+    "2030-05-20T10:00:00",
+  );
+  return { headers, morning, add };
+}
+test("Schedule calendar loads one month, remembers dates and moves ceremonies across months", async ({
+  wedding,
+  page,
+  baseURL,
+}) => {
+  void wedding;
+  await page.clock.setFixedTime(new Date("2030-05-15T10:00:00+05:30"));
+  await page.goto("/events");
+  await page.getByRole("link", { name: "Calendar", exact: true }).click();
+  await expect(page.getByText("No events this month.")).toBeVisible();
+  await expect(page).toHaveURL(/date=2030-05-20$/);
+  await seedSchedule(page, baseURL!);
+  const button = (name: string | RegExp) =>
+    page.getByRole("button", { name, exact: true });
+  const calls: string[] = [];
+  page.on("request", (r) => {
+    const url = new URL(r.url());
+    if (url.pathname === "/api/v1/events/calendar") calls.push(url.search);
+  });
+  await page.goto("/events?view=calendar&date=2030-02-30");
+  await expect(
+    page.getByRole("heading", { name: "Morning vows" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/date=2030-05-20$/);
+  await button(/31 May 2030, 3 events/).click();
+  await expect(
+    page.getByRole("heading", { name: "Overnight vigil" }),
+  ).toBeVisible();
+  expect(calls).toEqual(["?from=2030-05-01&to=2030-05-31"]);
+  await page.goBack();
+  await expect(button(/20 May 2030, 1 event/)).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.goForward();
+  await expect(page).toHaveURL(/date=2030-05-31$/);
+  await page.reload();
+  await expect(button(/31 May 2030, 3 events/)).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.route(
+    "**/api/v1/events/calendar?*",
+    (route) => route.fulfill({ status: 503, json: { success: false } }),
+    { times: 1 },
+  );
+  await button("Refresh events").click();
+  await expect(page.getByText(/Couldn’t refresh/)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Overnight vigil" }),
+  ).toBeVisible();
+  await button("Try again").click();
+  await expect(page.getByText(/Couldn’t refresh/)).toHaveCount(0);
+  await page.setViewportSize({ width: 320, height: 680 });
+  await button("Next month").click();
+  await expect(button(/1 Jun 2030, 2 events/)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Overnight vigil" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Midnight dinner" }),
+  ).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await button("Next month").click();
+  await expect(page.getByText("No events this month.")).toBeVisible();
+  await button("Today").click();
+  await expect(page.getByText("No events on this date.")).toBeVisible();
+  await button(/20 May 2030, 1 event/).click();
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await expect(page.getByText("4 events this month")).toBeVisible();
+  await button("Actions for Morning vows").click();
+  await button("Reschedule").click();
+  await page.getByLabel("Start date").fill("2030-06-01");
+  await page.route(
+    "**/api/v1/events/calendar?*",
+    (route) => route.fulfill({ status: 503, json: { success: false } }),
+    { times: 1 },
+  );
+  await button("Confirm reschedule").click();
+  await expect(page.getByText(/Couldn’t refresh/)).toBeVisible();
+  await expect(page.getByText("3 events this month")).toBeVisible();
+  await expect(page.getByText("No events on this date.")).toBeVisible();
+  await button("Try again").click();
+  await expect(page.getByText(/Couldn’t refresh/)).toHaveCount(0);
+  await expect(page.getByText("3 events this month")).toBeVisible();
+  await button("Next month").click();
+  await expect(button(/1 Jun 2030, 3 events/)).toBeVisible();
+  await page.getByRole("link", { name: /Morning vows/ }).click();
+  await page.getByRole("link", { name: "Back to events" }).click();
+  await expect(button(/1 Jun 2030, 3 events/)).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await button(/\b2 Jun 2030, 0 events/).click();
+  await button(/1 Jun 2030, 3 events/).click();
+  const release = Promise.withResolvers<void>();
+  const committed = Promise.withResolvers<number>();
+  await page.route(
+    "**/api/v1/events/*/cancel",
+    async (route) => {
+      const response = await route.fetch();
+      committed.resolve(response.status());
+      await release.promise;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  const before = calls.length;
+  try {
+    await button("Actions for Morning vows").click();
+    await button("Cancel event").click();
+    await button("Cancel event").click();
+    expect(await committed.promise).toBe(200);
+    await page.goBack();
+    await expect(page).toHaveURL(/date=2030-06-02$/);
+  } finally {
+    release.resolve();
+  }
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("2 events this month")).toBeVisible();
+  await expect(button(/1 Jun 2030, 2 events/)).toBeVisible();
+  await expect.poll(() => calls.length).toBeGreaterThan(before);
+  await expect(button("Refresh events")).toBeEnabled();
+  await expect(button(/\b2 Jun 2030, 0 events/)).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+test("Schedule itinerary groups days, keeps completed events and refreshes after changes", async ({
+  page,
+  wedding,
+  baseURL,
+}) => {
+  void wedding;
+  await page.clock.setFixedTime(new Date("2030-05-15T10:00:00+05:30"));
+  const { headers, morning, add } = await seedSchedule(page, baseURL!);
+  const canceled = await add(
+    "Canceled gathering",
+    "2030-05-21T18:00:00",
+    "2030-05-21T19:00:00",
+  );
+  expect(
+    (
+      await page.request.post("/api/v1/events/" + canceled.id + "/cancel", {
+        headers,
+        data: { version: canceled.version },
+      })
+    ).status(),
+  ).toBe(200);
+  expect(
+    (
+      await page.request.patch("/api/v1/events/" + morning.id, {
+        headers,
+        data: { version: morning.version, status: "completed" },
+      })
+    ).status(),
+  ).toBe(200);
+  expect(
+    (
+      await page.request.post("/api/v1/events", {
+        headers,
+        data: { name: "Draft brunch" },
+      })
+    ).status(),
+  ).toBe(201);
+  await page.goto("/events?view=itinerary");
+  await expect(page.locator("main h2")).toHaveText([
+    /Day 1 · .*20 May 2030/,
+    /Day 2 · .*31 May 2030/,
+  ]);
+  await expect(page.locator("main h3")).toHaveText([
+    "Morning vows",
+    "Midnight dinner",
+    "Late reception",
+    "Overnight vigil",
+  ]);
+  await expect(page.getByText("Completed", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("article").filter({ hasText: "Overnight vigil" }),
+  ).toContainText("1 Jun 2030");
+  await page.getByRole("link", { name: /Overnight vigil/ }).click();
+  await page.getByRole("link", { name: "Back to events" }).click();
+  await expect(page).toHaveURL(/view=itinerary$/);
+  await page
+    .getByRole("button", { name: "Actions for Midnight dinner" })
+    .click();
+  await page.getByRole("button", { name: "Cancel event" }).click();
+  await page.getByRole("button", { name: "Cancel event" }).click();
+  await expect(page.locator("main h3")).toHaveText([
+    "Morning vows",
+    "Late reception",
+    "Overnight vigil",
+  ]);
+  await page.getByRole("link", { name: "Calendar", exact: true }).click();
+  await page.getByRole("button", { name: /31 May 2030, 2 events/ }).click();
+  await expect(page.locator("main h3")).toHaveText([
+    "Late reception",
+    "Overnight vigil",
+  ]);
+});

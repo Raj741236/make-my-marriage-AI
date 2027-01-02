@@ -42,6 +42,8 @@ export function fromApi(value: unknown): Ceremony {
     end = local(e.endAt);
   return {
     id: e.id,
+    startInstant: e.startAt ? Date.parse(e.startAt) : undefined,
+    endInstant: e.endAt ? Date.parse(e.endAt) : undefined,
     version: e.version,
     name: e.name,
     source: e.templateCeremonyCode ?? undefined,

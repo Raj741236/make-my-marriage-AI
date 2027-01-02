@@ -61,6 +61,8 @@ export type Ceremony = Fields & {
   id: string;
   source?: string;
   version: number;
+  startInstant?: number;
+  endInstant?: number;
   closed?: "Canceled" | "Completed";
 };
 export function blank(name = ""): Fields {
@@ -85,7 +87,8 @@ export function today() {
   return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Kolkata" });
 }
 export function dayLabel(day: string) {
-  return new Date(day + "T12:00").toLocaleDateString("en-GB", {
+  return new Date(day + "T12:00Z").toLocaleDateString("en-GB", {
+    timeZone: "UTC",
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -111,6 +114,9 @@ export function timing(e: Fields) {
 export function status(e: Ceremony, now: number) {
   if (e.closed) return e.closed;
   if (e.draft) return "Draft";
-  if (weddingTime(e.endDate, e.end).getTime() <= now) return "Past";
-  return weddingTime(e.date, e.start).getTime() <= now ? "Ongoing" : "Upcoming";
+  if ((e.endInstant ?? weddingTime(e.endDate, e.end).getTime()) <= now)
+    return "Past";
+  return (e.startInstant ?? weddingTime(e.date, e.start).getTime()) <= now
+    ? "Ongoing"
+    : "Upcoming";
 }

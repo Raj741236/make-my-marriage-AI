@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { readWedding, type SavedWedding } from "@/modules/wedding/api/wedding";
 import { redirectUnlessLoggingOut } from "@/modules/auth/components/logout-button";
 import { Button } from "@/components/ui/button";
@@ -11,13 +11,21 @@ import {
   type Mutation,
   type Template,
 } from "./api/events";
-import type { Ceremony } from "./model";
+import { today, type Ceremony } from "./model";
+import {
+  useScheduleRoute,
+  calendarUrl,
+  validDay,
+  monthRange,
+  reconcileMonth,
+} from "./schedule";
 
 export type Snapshot = {
   wedding: SavedWedding;
   events: Ceremony[];
   templates: Template[];
   event?: Ceremony;
+  month?: string;
 };
 export type Filters = {
   query: string;
@@ -53,9 +61,7 @@ function queryString(f: Filters, day: string) {
 }
 type Props = { path: string[]; weddingId: string; csrfToken: string };
 export function EventWorkspace(props: Props) {
-  const requested = useSearchParams().get("view");
-  const view =
-    requested === "calendar" || requested === "itinerary" ? requested : "list";
+  const { view } = useScheduleRoute();
   return (
     <Workspace
       key={JSON.stringify([props.weddingId, ...props.path, view])}
@@ -71,6 +77,9 @@ function Workspace({
   view,
 }: Props & { view: string }) {
   const [id] = path;
+  const { day: selected, suffix } = useScheduleRoute();
+  const calendar = !id && view === "calendar";
+  const month = calendar ? selected?.slice(0, 7) : undefined;
   const router = useRouter();
   const client = useMemo(
     () => eventClient(weddingId, csrfToken),
@@ -145,9 +154,24 @@ function Workspace({
         let events: Ceremony[] = [],
           templates: Template[] = [],
           event: Ceremony | undefined;
-        if (!id || id === "templates") {
+        if (calendar) {
+          if (!month) {
+            const next = await client.nextDate(signal, today());
+            if (!signal.aborted)
+              window.history.replaceState(
+                null,
+                "",
+                calendarUrl(next ?? validDay(wedding.weddingDate) ?? today()),
+              );
+            return;
+          }
+          events = await client.calendar(signal, monthRange(month));
+        } else if (!id || id === "templates") {
           [events, templates] = await Promise.all([
-            client.list(signal, query),
+            client.list(
+              signal,
+              view === "itinerary" ? "sortBy=startAt&sortOrder=asc" : query,
+            ),
             id === "templates" ? client.templates(signal) : Promise.resolve([]),
           ]);
         } else if (/^[a-f0-9]{24}$/i.test(id)) {
@@ -159,7 +183,9 @@ function Workspace({
           }
         }
         if (!signal.aborted) {
-          setData({ wedding, events, templates, event });
+          if (view === "itinerary" && !id)
+            events = events.filter((e) => !e.draft && e.closed !== "Canceled");
+          setData({ wedding, events, templates, event, month });
           setReadError("");
         }
       } catch (err) {
@@ -176,12 +202,18 @@ function Workspace({
       controller.abort();
       clearTimeout(timer);
     };
-  }, [client, id, weddingId, attempt, query, revoke]);
+  }, [client, id, weddingId, attempt, query, revoke, calendar, month, view]);
   async function submit(action: Mutation) {
     if (write.current || error?.code === "CHECK_CREATION") return false;
     const controller = new AbortController();
     write.current = controller;
-    const here = location.href;
+    // Day selection is browser history within the same calendar workspace.
+    function workspaceUrl() {
+      const url = new URL(location.href);
+      if (calendar) url.searchParams.delete("date");
+      return url.href;
+    }
+    const here = workspaceUrl();
     read.current?.abort();
     setLoading(false);
     setPending(true);
@@ -189,22 +221,32 @@ function Workspace({
     let leaving = false;
     try {
       const saved = await client.write(action, controller.signal);
-      if (controller.signal.aborted || here !== location.href) return false;
+      if (controller.signal.aborted || here !== workspaceUrl()) return false;
       if (
         action.kind === "save" &&
         saved &&
         (id === "new" || path[1] === "edit")
       ) {
-        router.replace("/events/" + saved.id);
+        router.replace("/events/" + saved.id + suffix);
         leaving = true;
       } else if (action.kind === "import" || (action.kind === "delete" && id)) {
-        router.replace("/events");
+        router.replace("/events" + suffix);
         leaving = true;
       } else {
+        // A month switch can start another read before the write completes.
+        read.current?.abort();
         setData((current) => {
           if (!current) return current;
           if (saved && id) return { ...current, event: saved };
-          if (action.kind === "delete")
+          if (saved && current.month)
+            return {
+              ...current,
+              events: reconcileMonth(current.events, saved, current.month),
+            };
+          if (
+            action.kind === "delete" ||
+            (action.kind === "cancel" && view !== "list")
+          )
             return {
               ...current,
               events: current.events.filter((e) => e.id !== action.event.id),
@@ -222,7 +264,7 @@ function Workspace({
       }
       return true;
     } catch (err) {
-      if (controller.signal.aborted || here !== location.href || revoke(err))
+      if (controller.signal.aborted || here !== workspaceUrl() || revoke(err))
         return false;
       const failure =
         err instanceof EventError
@@ -255,7 +297,7 @@ function Workspace({
         } catch (checkError) {
           if (controller.signal.aborted || revoke(checkError)) return false;
         }
-        if (controller.signal.aborted || here !== location.href) return false;
+        if (controller.signal.aborted || here !== workspaceUrl()) return false;
         setError(new EventError("CHECK_CREATION", message));
       } else setError(failure);
       refresh();
@@ -277,7 +319,7 @@ function Workspace({
           </Button>
         </div>
       )}
-      {!data ? (
+      {!data || (calendar && !selected) ? (
         !readError && <p role="status">Loading events…</p>
       ) : (
         <>
@@ -295,7 +337,16 @@ function Workspace({
             </button>
           </div>
           <Events
-            data={data}
+            data={
+              calendar && month !== data.month ? { ...data, events: [] } : data
+            }
+            unavailable={
+              calendar && month !== data.month
+                ? readError && !loading
+                  ? "Month unavailable. Try again."
+                  : "Loading month…"
+                : undefined
+            }
             now={now}
             path={path}
             view={view}

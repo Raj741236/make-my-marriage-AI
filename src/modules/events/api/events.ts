@@ -62,6 +62,36 @@ export function eventClient(weddingId: string, csrf: string) {
     return payload;
   }
   return {
+    async calendar(signal: AbortSignal, range: { from: string; to: string }) {
+      const response = await request(
+        "events/calendar?" + new URLSearchParams(range),
+        signal,
+      );
+      return (response.data as unknown[]).map(fromApi);
+    },
+    async nextDate(signal: AbortSignal, from: string) {
+      // A date-only range can include ceremonies that already ended today.
+      const params = new URLSearchParams({
+        from,
+        status: "scheduled",
+        sortBy: "startAt",
+        sortOrder: "asc",
+        limit: "10",
+      });
+      for (let page = 1; ; page++) {
+        params.set("page", String(page));
+        const result = await request("events?" + params, signal);
+        for (const item of result.data) {
+          const event = fromApi(item);
+          if (
+            event.startInstant !== undefined &&
+            event.startInstant >= Date.now()
+          )
+            return event.date;
+        }
+        if (!result.pagination.hasNextPage) return;
+      }
+    },
     async list(signal: AbortSignal, query: string) {
       const params = new URLSearchParams(query);
       params.set("limit", "100");

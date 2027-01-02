@@ -50,7 +50,9 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 5.5** — Administrators and managers share saved ceremonies. The workspace loads all matching API pages, refreshes on return and supports manual refresh. Editors retain their original version during background refresh. Archived weddings are read-only. Venue links use Google Maps search and banners use local fallback photos.
 
-**Next step** — Phase 5.6 connects calendar date ranges and refines the itinerary. Both views currently use saved events from the list API. Dashboard metrics, photo uploads and guest invitations remain pending. The earlier authentication review follow-ups remain open.
+**Phase 5.6** — The calendar loads the selected month and keeps the selected date in the URL. The itinerary groups saved events by their IST start date. Both views include completed ceremonies and exclude drafts and cancellations.
+
+**Next step** — Phase 5.7 connects the dashboard to saved events. Photo uploads, guest invitations and earlier authentication review follow-ups remain pending.
 
 ## Milestone history
 
@@ -303,3 +305,7 @@ Phase 4.6 follow-up — Roster reads now check the requester before loading prof
 ### 36. Events frontend integration — Phase 5.5
 
 2027-01-02 — Connected the Events screens to saved templates and versioned event APIs. Two headed Chrome journeys passed against mmm_test, covering persistence, mobile actions, midnight boundaries, lost creation responses, manager edits, IST display and conflict recovery. Focused lint, TypeScript and the overnight schedule check passed. Run `npm run test:e2e:headed -- events.spec.ts --project=chrome` to repeat the browser checks.
+
+### 37. Calendar and itinerary integration — Phase 5.6
+
+2027-01-02 — Added monthly API loading, date history, empty-month navigation and a chronological itinerary. Two focused headed Chrome journeys passed against mmm_test, covering overnight and midnight boundaries, mobile layout, failed refresh recovery, cross-month rescheduling, cancellation and return navigation. Focused lint and TypeScript passed. Repeat with `npm run test:e2e:headed -- events.spec.ts --project=chrome --grep Schedule`.

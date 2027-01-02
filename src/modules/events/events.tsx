@@ -12,7 +12,9 @@ import { address, mapsUrl } from "./event-mappers";
 import { timing, type Fields, type Ceremony } from "./model";
 import { EventForm, panel, secondary } from "./form";
 import { Picker } from "./templates";
-import { Views, Badge } from "./views";
+import { Views, ViewTabs } from "./views";
+import { Badge } from "./event-cards";
+import { useScheduleRoute } from "./schedule";
 
 type Action =
   | "Manage event"
@@ -62,6 +64,7 @@ export function Events({
   now,
   path,
   view,
+  unavailable,
   filters,
   setFilters,
   submit,
@@ -73,6 +76,7 @@ export function Events({
   now: number;
   path: string[];
   view: string;
+  unavailable?: string;
   filters: Filters;
   setFilters: (filters: Filters) => void;
   submit: (action: Mutation) => Promise<boolean>;
@@ -82,6 +86,7 @@ export function Events({
 }) {
   const { events, wedding, event, templates } = data;
   const router = useRouter();
+  const { suffix } = useScheduleRoute();
   const [modal, open] = useState<{ event: Ceremony; action: Action } | null>(
     null,
   );
@@ -125,7 +130,7 @@ export function Events({
       <div className="flex flex-wrap gap-x-6 gap-y-2 items-center">
         {!e.closed && (
           <>
-            <ActionLink href={"/events/" + e.id + "/edit"}>
+            <ActionLink href={"/events/" + e.id + "/edit" + suffix}>
               {e.draft ? "Finish scheduling" : "Edit event"}
             </ActionLink>
             {!e.draft && (
@@ -160,7 +165,10 @@ export function Events({
         <strong className="block">{e.name}</strong>
         {action === "Manage event" ? (
           <>
-            <Link className={secondary + " block"} href={"/events/" + e.id}>
+            <Link
+              className={secondary + " block"}
+              href={"/events/" + e.id + suffix}
+            >
               View details
             </Link>
             {controls(e)}
@@ -211,7 +219,7 @@ export function Events({
   const back = (
     <Link
       className="inline-flex items-center gap-2 mb-5 text-primary font-semibold"
-      href="/events"
+      href={"/events" + suffix}
     >
       <ArrowLeft size={18} />
       Back to events
@@ -219,22 +227,28 @@ export function Events({
   );
   const add = (
     <div className="flex flex-wrap gap-3">
-      <ActionLink className="gap-2" href="/events/templates" variant="outline">
+      <ActionLink
+        className="gap-2"
+        href={"/events/templates" + suffix}
+        variant="outline"
+      >
         <Sparkles size={18} />
         Use a template
       </ActionLink>
-      <ActionLink className="gap-2" href="/events/new">
+      <ActionLink className="gap-2" href={"/events/new" + suffix}>
         <Plus size={18} />
         Add event
       </ActionLink>
     </div>
   );
-  const filtered = !!(
-    filters.query ||
-    filters.filter ||
-    filters.range ||
-    filters.sort !== "Date"
-  );
+  const filtered =
+    view !== "list" ||
+    !!(
+      filters.query ||
+      filters.filter ||
+      filters.range ||
+      filters.sort !== "Date"
+    );
   if (!id)
     return (
       <div className="space-y-8">
@@ -249,29 +263,33 @@ export function Events({
           {writable && (events.length > 0 || filtered) && add}
         </div>
         {!events.length && !filtered && !modal ? (
-          <section
-            className={
-              panel + " flex flex-col items-center text-center py-14 md:py-24"
-            }
-          >
-            <div className="rounded-full p-6 bg-accent/30 text-primary">
-              <CalendarHeart size={44} />
-            </div>
-            <h2 className="type-headline-md">
-              {writable ? "Let’s plan your wedding ceremonies" : "No events"}
-            </h2>
-            {writable && (
-              <>
-                <p className="max-w-lg text-muted-foreground">
-                  Choose suggested ceremonies based on your traditions or create
-                  a celebration from scratch.
-                </p>
-                <div className="[&>div]:justify-center">{add}</div>
-              </>
-            )}
-          </section>
+          <>
+            <ViewTabs count={0} />
+            <section
+              className={
+                panel + " flex flex-col items-center text-center py-14 md:py-24"
+              }
+            >
+              <div className="rounded-full p-6 bg-accent/30 text-primary">
+                <CalendarHeart size={44} />
+              </div>
+              <h2 className="type-headline-md">
+                {writable ? "Let’s plan your wedding ceremonies" : "No events"}
+              </h2>
+              {writable && (
+                <>
+                  <p className="max-w-lg text-muted-foreground">
+                    Choose suggested ceremonies based on your traditions or
+                    create a celebration from scratch.
+                  </p>
+                  <div className="[&>div]:justify-center">{add}</div>
+                </>
+              )}
+            </section>
+          </>
         ) : (
           <Views
+            unavailable={unavailable}
             filters={filters}
             setFilters={setFilters}
             events={events}
@@ -320,7 +338,9 @@ export function Events({
           feedback={feedback}
           event={event}
           save={save}
-          back={() => router.push(event ? "/events/" + id : "/events")}
+          back={() =>
+            router.push((event ? "/events/" + id : "/events") + suffix)
+          }
         />
       </div>
     );
