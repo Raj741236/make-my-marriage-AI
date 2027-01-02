@@ -83,8 +83,10 @@ export function blank(name = ""): Fields {
     draft: true,
   };
 }
-export function today() {
-  return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Kolkata" });
+export function today(now: number) {
+  return new Date(now).toLocaleDateString("sv-SE", {
+    timeZone: "Asia/Kolkata",
+  });
 }
 export function dayLabel(day: string) {
   return new Date(day + "T12:00Z").toLocaleDateString("en-GB", {

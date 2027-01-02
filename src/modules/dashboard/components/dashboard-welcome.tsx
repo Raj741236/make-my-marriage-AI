@@ -2,15 +2,18 @@ import { useEffect, useState } from "react";
 import type { SavedWedding } from "@/modules/wedding/api/wedding";
 import { daysUntilWedding } from "../utils/countdown";
 import { WeddingOverview } from "./wedding-overview";
-import { Rings } from "./wedding-countdown";
+import { EventOverview } from "./event-overview";
+import { useDashboard } from "../use-dashboard";
 
 export function DashboardWelcome({
-  wedding,
+  wedding: initialWedding,
   name,
 }: {
   wedding: SavedWedding;
   name: string;
 }) {
+  const dashboard = useDashboard(initialWedding.id);
+  const wedding = { ...initialWedding, ...dashboard.data?.wedding };
   // Mounted only after the client has loaded the wedding.
   const [firstVisit] = useState(() => {
     try {
@@ -20,12 +23,11 @@ export function DashboardWelcome({
     }
   });
   const { weddingDate, timezone, state } = wedding;
-  const [days, setDays] = useState(() =>
-    daysUntilWedding(weddingDate, timezone),
-  );
+  const [now, setNow] = useState(() => new Date());
+  const days = daysUntilWedding(weddingDate, timezone, now);
   useEffect(() => {
     if (firstVisit) sessionStorage.removeItem("welcomeWedding");
-    const update = () => setDays(daysUntilWedding(weddingDate, timezone));
+    const update = () => setNow(new Date());
     const timer = window.setInterval(update, 60000);
     document.addEventListener("visibilitychange", update);
     window.addEventListener("focus", update);
@@ -34,9 +36,10 @@ export function DashboardWelcome({
       document.removeEventListener("visibilitychange", update);
       window.removeEventListener("focus", update);
     };
-  }, [firstVisit, weddingDate, timezone]);
+  }, [firstVisit]);
 
   const upcoming = state === "active" && days > 0;
+  if (dashboard.revoked) return null;
   return (
     <main className="mx-auto max-w-content px-page pt-6 pb-10 md:py-10 wrap-anywhere">
       <h1 className="type-headline-lg">
@@ -51,17 +54,7 @@ export function DashboardWelcome({
             : "Here are your wedding details."}
       </p>
       <WeddingOverview wedding={wedding} days={days} />
-      {upcoming && (
-        <div className="text-center mt-8 md:mt-14">
-          <Rings className="mx-auto" />
-          <p className="mt-3 type-title-md md:type-headline-sm">
-            Every beautiful celebration starts with a plan.
-          </p>
-          <p className="mt-2 type-body-sm text-muted-foreground">
-            Your wedding details are saved in one place.
-          </p>
-        </div>
-      )}
+      <EventOverview {...dashboard} />
     </main>
   );
 }

@@ -11,15 +11,33 @@ export function validDay(value: string | null) {
 export function calendarUrl(day: string) {
   return "/events?view=calendar&date=" + day;
 }
+export const statusFilters = [
+  "Draft",
+  "Scheduled",
+  "Upcoming",
+  "Ongoing",
+  "Past",
+  "Completed",
+  "Canceled",
+];
 export function useScheduleRoute() {
   const params = useSearchParams();
   const requested = params.get("view");
   const view =
     requested === "calendar" || requested === "itinerary" ? requested : "list";
   const day = view === "calendar" ? validDay(params.get("date")) : undefined;
+  const filter =
+    view === "list"
+      ? (statusFilters.find((s) => s.toLowerCase() === params.get("status")) ??
+        "")
+      : "";
   const suffix =
-    view === "list" ? "" : "?view=" + view + (day ? "&date=" + day : "");
-  return { view, day, suffix };
+    view === "list"
+      ? filter
+        ? "?status=" + filter.toLowerCase()
+        : ""
+      : "?view=" + view + (day ? "&date=" + day : "");
+  return { view, day, suffix, filter };
 }
 export function shiftMonth(month: string, delta: number) {
   const date = new Date(month + "-01T00:00:00Z");

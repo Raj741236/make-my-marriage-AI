@@ -366,7 +366,7 @@ Collections: weddings, memberships, member_invites, website_settings.
 | Method | Endpoint | Access | Success | Purpose |
 |---|---|---|---|---|
 | POST | /wedding | U | 201 | Create workspace |
-| GET | /wedding | A, M | 200 | Retrieve details |
+| GET | /wedding | A, M | 200 | Retrieve details. The `X-Server-Time` header supplies the UTC timestamp used by Events for status and date filters. |
 | PATCH | /wedding | A, M | 200 | Edit details |
 | POST | /wedding/partner-invite | A | 202 | Invite second admin |
 | GET | /wedding/lifecycle | A, M | 200 | Retrieve lifecycle |
@@ -475,6 +475,10 @@ Collections: weddings, events, guests, guest_invites, event_attendance, tasks, e
 | Method | Endpoint | Access | Success | Purpose |
 |---|---|---|---|---|
 | GET | /dashboard/summary | A, M | 200 | Combined dashboard metrics |
+
+**Phase 5.7 implementation** — The authenticated endpoint returns `wedding` (ID, title, date, timezone, state and days remaining), `events` (total, draft, upcoming, ongoing, past, completed and canceled counts), `asOf`, `nextChangeAt`, `ongoingEvents` and `upcomingEvents`. Each preview list includes at most three events ordered by start time and ID, with ID, name, start, end and venue name. Only scheduled events are classified by time. The start is inclusive and the end exclusive. Completion is explicit. The optional `X-Wedding-Id` must match the current membership. Archived weddings remain readable until archive expiry.
+
+The example below illustrates the longer-term dashboard including future modules.
 
 ```json
 {

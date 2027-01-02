@@ -9,6 +9,7 @@
   "scripts": {
     "seed:ceremonies": "node scripts/seed-ceremonies.ts",
     "test:events:atlas": "node --test tests/events.atlas.mjs",
+    "test:dashboard:atlas": "node --test tests/dashboard.atlas.mjs",
     "test:events:api": "node --test tests/events.api.atlas.mjs",
     "mailpit": "node scripts/mailpit.mjs",
     "test:e2e:recovery": "playwright test recovery.spec.ts recovery-mail.spec.ts",

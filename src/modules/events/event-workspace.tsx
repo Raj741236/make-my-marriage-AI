@@ -77,7 +77,7 @@ function Workspace({
   view,
 }: Props & { view: string }) {
   const [id] = path;
-  const { day: selected, suffix } = useScheduleRoute();
+  const { day: selected, suffix, filter } = useScheduleRoute();
   const calendar = !id && view === "calendar";
   const month = calendar ? selected?.slice(0, 7) : undefined;
   const router = useRouter();
@@ -86,11 +86,22 @@ function Workspace({
     [weddingId, csrfToken],
   );
   const [data, setData] = useState<Snapshot>();
-  const [filters, setFilters] = useState(defaults);
-  const [now, setNow] = useState(() => Date.now());
-  const day = new Date(now).toLocaleDateString("sv-SE", {
-    timeZone: "Asia/Kolkata",
-  });
+  const [options, setOptions] = useState(defaults);
+  const filters = { ...options, filter };
+  function setFilters(next: Filters) {
+    setOptions(next);
+    if (next.filter !== filter) {
+      const url = new URL(window.location.href);
+      if (next.filter)
+        url.searchParams.set("status", next.filter.toLowerCase());
+      else url.searchParams.delete("status");
+      window.history.replaceState(null, "", url);
+    }
+  }
+  // Anchor event status to server time, then advance it with the monotonic clock.
+  const serverEpoch = useRef<number | null>(null);
+  const [now, setNow] = useState(0);
+  const day = today(now);
   const query = queryString(filters, day);
   const [readError, setReadError] = useState("");
   const [error, setError] = useState<EventError>();
@@ -123,10 +134,12 @@ function Workspace({
     return true;
   }, []);
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30000);
+    const timer = setInterval(() => {
+      if (serverEpoch.current !== null)
+        setNow(serverEpoch.current + performance.now());
+    }, 30000);
     function focus() {
       if (!document.hidden && !write.current) {
-        setNow(Date.now());
         refresh();
       }
     }
@@ -146,22 +159,34 @@ function Workspace({
     async function load() {
       setLoading(true);
       try {
-        const wedding = await readWedding(signal);
+        const wedding = await readWedding(signal, (time) => {
+          serverEpoch.current = time - performance.now();
+          setNow(time);
+        });
         if (signal.aborted) return;
         if (wedding === "login") throw new EventError("SESSION_EXPIRED", "");
         if (wedding === "unavailable" || wedding.id !== weddingId)
           throw new EventError("WEDDING_NOT_FOUND", "");
+        if (serverEpoch.current === null)
+          throw new Error("Server time unavailable");
+        const serverTime = serverEpoch.current + performance.now();
         let events: Ceremony[] = [],
           templates: Template[] = [],
           event: Ceremony | undefined;
         if (calendar) {
           if (!month) {
-            const next = await client.nextDate(signal, today());
+            const next = await client.nextDate(
+              signal,
+              today(serverTime),
+              serverTime,
+            );
             if (!signal.aborted)
               window.history.replaceState(
                 null,
                 "",
-                calendarUrl(next ?? validDay(wedding.weddingDate) ?? today()),
+                calendarUrl(
+                  next ?? validDay(wedding.weddingDate) ?? today(serverTime),
+                ),
               );
             return;
           }
@@ -186,6 +211,7 @@ function Workspace({
           if (view === "itinerary" && !id)
             events = events.filter((e) => !e.draft && e.closed !== "Canceled");
           setData({ wedding, events, templates, event, month });
+          setNow(serverEpoch.current + performance.now());
           setReadError("");
         }
       } catch (err) {

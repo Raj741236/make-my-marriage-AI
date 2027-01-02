@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { dashboardSummary } from "../dashboard/services/dashboard-summary.ts";
 import { connectDatabase } from "../../lib/db.ts";
 import { ApiError } from "../../lib/api/errors.ts";
 import { apiResponse } from "../../lib/api/response.ts";
@@ -31,6 +32,7 @@ import {
   deletionVersion,
 } from "./schemas/event-api.ts";
 const routes = {
+  "dashboard/summary": "GET",
   "ceremony-templates": "GET",
   "ceremony-templates/:templateId": "GET",
   events: "GET, POST",
@@ -59,6 +61,8 @@ function dispatch(
   )
     throw new ApiError("VALIDATION_ERROR");
   switch (route) {
+    case "dashboard/summary":
+      return dashboardSummary(scope);
     case "ceremony-templates":
       return templates(scope);
     case "ceremony-templates/:templateId":

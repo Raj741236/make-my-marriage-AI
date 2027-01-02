@@ -69,7 +69,7 @@ export function eventClient(weddingId: string, csrf: string) {
       );
       return (response.data as unknown[]).map(fromApi);
     },
-    async nextDate(signal: AbortSignal, from: string) {
+    async nextDate(signal: AbortSignal, from: string, now: number) {
       // A date-only range can include ceremonies that already ended today.
       const params = new URLSearchParams({
         from,
@@ -83,10 +83,7 @@ export function eventClient(weddingId: string, csrf: string) {
         const result = await request("events?" + params, signal);
         for (const item of result.data) {
           const event = fromApi(item);
-          if (
-            event.startInstant !== undefined &&
-            event.startInstant >= Date.now()
-          )
+          if (event.startInstant !== undefined && event.startInstant >= now)
             return event.date;
         }
         if (!result.pagination.hasNextPage) return;

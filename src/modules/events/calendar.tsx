@@ -15,7 +15,7 @@ export function Calendar({
   const { from, to } = monthRange(month);
   const first = new Date(from + "T12:00Z");
   const days = Number(to.slice(-2));
-  const current = today();
+  const current = today(now);
   function pick(date: string) {
     if (day !== date) window.history.pushState(null, "", calendarUrl(date));
   }

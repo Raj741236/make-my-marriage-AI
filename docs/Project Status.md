@@ -52,7 +52,9 @@ The scaffold, public landing page and development and test databases are ready. 
 
 **Phase 5.6** — The calendar loads the selected month and keeps the selected date in the URL. The itinerary groups saved events by their IST start date. Both views include completed ceremonies and exclude drafts and cancellations.
 
-**Next step** — Phase 5.7 connects the dashboard to saved events. Photo uploads, guest invitations and earlier authentication review follow-ups remain pending.
+**Phase 5.7** — The dashboard shows saved event counts, ongoing events and the next three celebrations. Cards open filtered event lists using server time. Refresh updates the wedding title, date and lifecycle alongside event counts. A failed refresh keeps the last summary visible with a retry option.
+
+**Next step** — Phase 5.8 covers final event integration testing and review. Photo uploads, guest invitations and earlier authentication review follow-ups remain pending.
 
 ## Milestone history
 
@@ -309,3 +311,7 @@ Phase 4.6 follow-up — Roster reads now check the requester before loading prof
 ### 37. Calendar and itinerary integration — Phase 5.6
 
 2027-01-02 — Added monthly API loading, date history, empty-month navigation and a chronological itinerary. Two focused headed Chrome journeys passed against mmm_test, covering overnight and midnight boundaries, mobile layout, failed refresh recovery, cross-month rescheduling, cancellation and return navigation. Focused lint and TypeScript passed. Repeat with `npm run test:e2e:headed -- events.spec.ts --project=chrome --grep Schedule`.
+
+### 38. Dashboard integration — Phase 5.7
+
+2027-01-02 — Connected the dashboard to a wedding-scoped event summary. It refreshes on tab return, scheduled boundaries and manual request. Guest, task and expense metrics remain future work. TypeScript, focused lint, `npm run test:dashboard:atlas` and both journeys in `npm run test:e2e:headed -- events.spec.ts --project=chrome --grep Dashboard` passed. Coverage includes time boundaries, wedding isolation, admin changes, mobile manager navigation and refresh recovery.

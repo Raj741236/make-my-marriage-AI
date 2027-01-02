@@ -24,6 +24,7 @@ export type Scope = Pick<
   weddingId: Types.ObjectId;
   actorId: Types.ObjectId;
   timezone: string;
+  wedding: { title: string; weddingDate: string; state: string };
 };
 
 export async function withEvents(
@@ -48,7 +49,7 @@ export async function withEvents(
       )
         throw new ApiError("EVENT_FORBIDDEN");
       const row = await Wedding.findById(weddingId)
-        .select("lifecycle timezone")
+        .select("lifecycle timezone title weddingDate")
         .session(session)
         .lean();
       const lifecycle = row?.lifecycle;
@@ -73,6 +74,11 @@ export async function withEvents(
         weddingId,
         actorId,
         timezone: row.timezone,
+        wedding: {
+          title: row.title,
+          weddingDate: row.weddingDate,
+          state: lifecycle.state,
+        },
         Event,
         Template,
       });

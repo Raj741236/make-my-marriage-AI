@@ -33,7 +33,7 @@ const ist = new Intl.DateTimeFormat("sv-SE", {
   minute: "2-digit",
   hourCycle: "h23",
 });
-function local(value?: string | null) {
+export function local(value?: string | null) {
   return value ? ist.format(new Date(value)).replace(" ", "T") : "";
 }
 export function fromApi(value: unknown): Ceremony {

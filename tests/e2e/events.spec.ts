@@ -152,7 +152,7 @@ test("Templates, event actions, midnight and saved custom draft across reloads",
   await expect(
     page.getByRole("button", { name: /20 May 2030, 0 events/ }),
   ).toBeVisible();
-  await page.clock.setFixedTime(new Date("2030-05-20T00:00:00+05:30"));
+  await fixEventTime(page, "2030-05-20T00:00:00+05:30");
   await link("List").click();
   await input("Dates").selectOption("Today");
   await expect(page.getByText("No matching events.")).toBeVisible();
@@ -323,15 +323,31 @@ test("Manager edits refresh across sessions and preserve conflicting drafts", as
   }
 });
 
-async function seedSchedule(page: Page, baseURL: string) {
+async function fixEventTime(page: Page, instant: string) {
+  await page.clock.setFixedTime(new Date(instant));
+  await page.route("**/api/v1/wedding", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      headers: {
+        ...response.headers(),
+        "x-server-time": new Date(instant).toISOString(),
+      },
+    });
+  });
+}
+async function eventHeaders(page: Page, baseURL: string) {
   const { data } = await (
     await page.request.get("/api/v1/auth/session")
   ).json();
-  const headers = {
+  return {
     origin: baseURL,
     "x-mmm-request": "1",
     "x-csrf-token": data.csrfToken,
   };
+}
+async function seedSchedule(page: Page, baseURL: string) {
+  const headers = await eventHeaders(page, baseURL);
   async function add(name: string, start: string, end: string) {
     const response = await page.request.post("/api/v1/events", {
       headers,
@@ -355,13 +371,143 @@ async function seedSchedule(page: Page, baseURL: string) {
   );
   return { headers, morning, add };
 }
+async function dashboardEvent(
+  page: Page,
+  origin: string,
+  name: string,
+  hours: number,
+) {
+  const headers = await eventHeaders(page, origin);
+  const now = Date.now();
+  const at = (h: number) => new Date(now + h * 3600000).toISOString();
+  const result = await page.request.post("/api/v1/events", {
+    headers,
+    data: {
+      name,
+      status: "scheduled",
+      startAt: at(hours),
+      endAt: at(hours + 2),
+    },
+  });
+  expect(result.status()).toBe(201);
+  const { id, version } = (await result.json()).data;
+  return { headers, url: "/api/v1/events/" + id, version };
+}
+test("Dashboard tracks scheduled, ongoing, canceled and completed events", async ({
+  wedding,
+  page,
+  baseURL,
+}) => {
+  void wedding;
+  await page.goto("/dashboard");
+  await expect(page.getByText("Let’s plan your celebrations")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Use a template" }),
+  ).toHaveAttribute("href", "/events/templates");
+  const later = await dashboardEvent(page, baseURL!, "Evening vows", 12);
+  const live = await dashboardEvent(page, baseURL!, "Welcome lunch", -1);
+  const refresh = page.getByRole("button", { name: "Refresh events" });
+  await refresh.click();
+  await expect(page.getByRole("link", { name: "Upcoming 1" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Welcome lunch/ }),
+  ).toHaveAttribute("href", live.url.replace("/api/v1", ""));
+  expect(
+    (
+      await page.request.post(later.url + "/cancel", {
+        headers: later.headers,
+        data: { version: later.version },
+      })
+    ).status(),
+  ).toBe(200);
+  expect(
+    (
+      await page.request.patch(live.url, {
+        headers: live.headers,
+        data: { version: live.version, status: "completed" },
+      })
+    ).status(),
+  ).toBe(200);
+  await refresh.click();
+  await expect(page.getByRole("link", { name: "Completed 1" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /canceled \(1\)/i }),
+  ).toBeVisible();
+  await expect(page.getByText("No upcoming events scheduled.")).toBeVisible();
+  await expect(page.getByText("Happening now")).toHaveCount(0);
+  await page.route("**/api/v1/dashboard/summary", async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    Object.assign(json.data.wedding, {
+      title: "Archived celebration",
+      weddingDate: "2031-06-12",
+      state: "archived",
+    });
+    await route.fulfill({ response, json });
+  });
+  await refresh.click();
+  await expect(
+    page.getByRole("heading", { name: "Archived celebration" }),
+  ).toBeVisible();
+  await expect(page.getByText("12 June 2031")).toBeVisible();
+  await expect(page.getByText("Archived · Read only")).toBeVisible();
+  await expect(page.getByText(/days? to go/i)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Add event" })).toHaveCount(0);
+});
+
+test("Dashboard on mobile retains manager data on failure and links to filtered events", async ({
+  wedding,
+  page,
+  browser,
+  baseURL,
+}) => {
+  const manager = await browser.newPage({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    await wedding.manager(manager);
+    // The event is still upcoming on the server but has started on the device clock.
+    await manager.clock.setFixedTime(new Date(Date.now() + 5 * 60000));
+    await dashboardEvent(page, baseURL!, "Garden reception", 2 / 60);
+    await manager.goto("/dashboard");
+    await expect(manager.getByText("Garden reception")).toBeVisible();
+    await dashboardEvent(page, baseURL!, "Family lunch", 9);
+    await manager.route(
+      "**/api/v1/dashboard/summary",
+      (route) => route.fulfill({ status: 503, json: { success: false } }),
+      { times: 1 },
+    );
+    await manager.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(manager.getByText(/Couldn’t refresh events/)).toBeVisible();
+    await expect(manager.getByText("Garden reception")).toBeVisible();
+    await manager.getByRole("button", { name: "Retry" }).click();
+    await expect(manager.getByText("Family lunch")).toBeVisible();
+    expect(
+      await manager.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await manager.getByRole("link", { name: "Upcoming 2" }).click();
+    await expect(manager.getByLabel("Status", { exact: true })).toHaveValue(
+      "Upcoming",
+    );
+    await expect(
+      manager.getByText("Garden reception", { exact: true }),
+    ).toBeVisible();
+    await manager.getByLabel("Status", { exact: true }).selectOption("");
+    await expect(manager).toHaveURL("/events");
+  } finally {
+    await manager.close();
+  }
+});
 test("Schedule calendar loads one month, remembers dates and moves ceremonies across months", async ({
   wedding,
   page,
   baseURL,
 }) => {
   void wedding;
-  await page.clock.setFixedTime(new Date("2030-05-15T10:00:00+05:30"));
+  await fixEventTime(page, "2030-05-15T10:00:00+05:30");
   await page.goto("/events");
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
   await expect(page.getByText("No events this month.")).toBeVisible();
@@ -493,7 +639,7 @@ test("Schedule itinerary groups days, keeps completed events and refreshes after
   baseURL,
 }) => {
   void wedding;
-  await page.clock.setFixedTime(new Date("2030-05-15T10:00:00+05:30"));
+  await fixEventTime(page, "2030-05-15T10:00:00+05:30");
   const { headers, morning, add } = await seedSchedule(page, baseURL!);
   const canceled = await add(
     "Canceled gathering",

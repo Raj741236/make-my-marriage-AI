@@ -9,7 +9,10 @@ const savedWedding = weddingSchema.extend({
 });
 export type SavedWedding = z.infer<typeof savedWedding>;
 
-export async function readWedding(signal?: AbortSignal) {
+export async function readWedding(
+  signal?: AbortSignal,
+  syncClock?: (time: number) => void,
+) {
   const timeout = AbortSignal.timeout(15000);
   const response = await fetch(endpoint, {
     cache: "no-store",
@@ -20,7 +23,17 @@ export async function readWedding(signal?: AbortSignal) {
   if (response.status === 401) return "login";
   if (response.status === 404) return "unavailable";
   if (!response.ok) throw new Error("Wedding unavailable");
-  return savedWedding.parse((await response.json()).data);
+  const wedding = savedWedding.parse((await response.json()).data);
+  if (syncClock && !signal?.aborted) {
+    const time = Date.parse(
+      response.headers.get("X-Server-Time") ??
+        response.headers.get("Date") ??
+        "",
+    );
+    if (!Number.isFinite(time)) throw new Error("Server time unavailable");
+    syncClock(time);
+  }
+  return wedding;
 }
 
 const fields = z.array(

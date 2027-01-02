@@ -6,7 +6,7 @@ import { control, secondary } from "./form";
 import { Cards, type CardProps } from "./event-cards";
 import { Calendar } from "./calendar";
 import { Itinerary } from "./itinerary";
-import { dateRange, useScheduleRoute } from "./schedule";
+import { dateRange, useScheduleRoute, statusFilters } from "./schedule";
 export function Views({
   events,
   view,
@@ -22,7 +22,7 @@ export function Views({
   setFilters: (value: Filters) => void;
 }) {
   const { query, filter, range, sort } = filters;
-  const current = today();
+  const current = today(now);
   const { day } = useScheduleRoute();
   const list = events.filter(
     (e) =>
@@ -81,15 +81,7 @@ export function Views({
               }
             >
               <option value="">All statuses</option>
-              {[
-                "Draft",
-                "Scheduled",
-                "Upcoming",
-                "Ongoing",
-                "Past",
-                "Completed",
-                "Canceled",
-              ].map((s) => (
+              {statusFilters.map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </select>

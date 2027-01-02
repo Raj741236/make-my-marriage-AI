@@ -17,7 +17,7 @@ export function weddingHandler(request: Request) {
     request,
     "/api/v1/wedding",
     request.method === "POST" ? 201 : 200,
-    async () => {
+    async (headers) => {
       if (request.method !== "GET" && request.method !== "POST")
         throw new ApiError("METHOD_NOT_ALLOWED");
       const token = readToken(request);
@@ -37,8 +37,11 @@ export function weddingHandler(request: Request) {
       try {
         const session = await currentSession(db, token);
         if (!session) throw new ApiError("SESSION_EXPIRED");
-        if (request.method === "GET")
-          return await getWedding(db, session.user.id);
+        if (request.method === "GET") {
+          const wedding = await getWedding(db, session.user.id);
+          headers.set("X-Server-Time", new Date().toISOString());
+          return wedding;
+        }
         const input = weddingSchema.safeParse(await readJson(request, 8192));
         if (!input.success)
           throw new ApiError("VALIDATION_ERROR", {
